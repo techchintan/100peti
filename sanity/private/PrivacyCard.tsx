@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect, useState} from "react";
-import {Button, Card, Flex, Spinner, Stack, Text} from "@sanity/ui";
+import {Button, Card, Flex, Stack, Text} from "@sanity/ui";
 import {Download, ShieldAlert, ShieldCheck} from "lucide-react";
 import {useClient} from "sanity";
 
@@ -25,6 +25,10 @@ function downloadCopy(documents: RawDocument[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** A draft is never public, even before it has a private ID. It only moves along with the rest. */
+const readable = (documents: RawDocument[]) =>
+  documents.filter(({_id}) => !_id.startsWith("drafts.")).length;
+
 /** Shows how many personal records the public can read, and moves them out of reach. */
 export function PrivacyCard({onMoved}: {onMoved?: () => void}) {
   const client = useClient({apiVersion});
@@ -36,7 +40,7 @@ export function PrivacyCard({onMoved}: {onMoved?: () => void}) {
       .then((documents) => {
         if (!active) return;
         setState(
-          documents.length === 0
+          readable(documents) === 0
             ? {step: "private", moved: 0}
             : {step: "exposed", documents, savedCopy: false, confirming: false},
         );
@@ -70,16 +74,8 @@ export function PrivacyCard({onMoved}: {onMoved?: () => void}) {
     }
   }
 
-  if (state.step === "checking") {
-    return (
-      <Card border padding={4} radius={3}>
-        <Flex align="center" gap={3}>
-          <Spinner muted />
-          <Text size={1}>Checking who can read your records…</Text>
-        </Flex>
-      </Card>
-    );
-  }
+  // Nothing to say while it's checking, or when there was nothing to move.
+  if (state.step === "checking" || (state.step === "private" && state.moved === 0)) return null;
 
   if (state.step === "private") {
     return (
@@ -87,9 +83,7 @@ export function PrivacyCard({onMoved}: {onMoved?: () => void}) {
         <Flex align="center" gap={3}>
           <ShieldCheck size={20} />
           <Text size={1} weight="medium">
-            {state.moved > 0
-              ? `${state.moved} records are now private. Every total is unchanged.`
-              : "Your records are private. Only people signed in to Sanity can read them."}
+            {`${state.moved} records are now private. Every total is unchanged.`}
           </Text>
         </Flex>
       </Card>
@@ -115,7 +109,7 @@ export function PrivacyCard({onMoved}: {onMoved?: () => void}) {
           <Text size={2} weight="semibold">
             {moving
               ? "Making your records private…"
-              : `Anyone can read ${exposed?.documents.length} of your records`}
+              : `Anyone can read ${readable(exposed?.documents ?? [])} of your records`}
           </Text>
         </Flex>
         <Text muted size={1}>

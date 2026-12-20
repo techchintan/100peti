@@ -1,15 +1,15 @@
 import {Banknote} from "lucide-react";
 import {defineField, defineType} from "sanity";
 
+import {formatInr, formatNumber, todayInIndia} from "@/lib/format";
 import {sanityIcon} from "@/sanity/studio/icons";
+import {RecentDateInput} from "@/sanity/studio/inputs";
 
 import {
   ComputedQuantityInput,
   formatBundleBreakdown,
   getNoteQuantity,
   MAX_LOOSE_NOTES,
-  NOTES_PER_BUNDLE_100,
-  NOTES_PER_BUNDLE_50,
 } from "./ComputedQuantity";
 
 export const NOTE_DENOMINATIONS = [10, 20, 50, 100, 200, 500] as const;
@@ -26,12 +26,12 @@ export const cashNotes = defineType({
       by: [{field: "denomination", direction: "desc"}],
     },
   ],
+  fieldsets: [{name: "count", title: "How many", options: {columns: 3}}],
   fields: [
     defineField({
       name: "denomination",
-      title: "Denomination (INR)",
+      title: "Which note",
       type: "number",
-      description: "Select the note value.",
       initialValue: () => 100,
       validation: (Rule) => Rule.required(),
       options: {
@@ -45,25 +45,25 @@ export const cashNotes = defineType({
     }),
     defineField({
       name: "bundles100",
-      title: "Bundles (100 notes)",
+      fieldset: "count",
+      title: "Bundles of 100",
       type: "number",
-      description: `Full bundles of ${NOTES_PER_BUNDLE_100} notes each.`,
       initialValue: 0,
       validation: (Rule) => Rule.required().min(0).integer(),
     }),
     defineField({
       name: "bundles50",
-      title: "Bundles (50 notes)",
+      fieldset: "count",
+      title: "Bundles of 50",
       type: "number",
-      description: `Half bundles of ${NOTES_PER_BUNDLE_50} notes each.`,
       initialValue: 0,
       validation: (Rule) => Rule.required().min(0).integer(),
     }),
     defineField({
       name: "looseNotes",
+      fieldset: "count",
       title: "Loose notes",
       type: "number",
-      description: `Individual notes outside bundles (0–${MAX_LOOSE_NOTES}). Use a 50-note bundle for 50+ notes.`,
       initialValue: 0,
       validation: (Rule) =>
         Rule.required()
@@ -76,7 +76,7 @@ export const cashNotes = defineType({
     }),
     defineField({
       name: "computedQuantity",
-      title: "Total notes (auto)",
+      title: "Total",
       type: "number",
       readOnly: true,
       components: {
@@ -85,8 +85,11 @@ export const cashNotes = defineType({
     }),
     defineField({
       name: "lastCounted",
-      title: "Last Counted",
+      title: "Last counted",
       type: "date",
+      options: {dateFormat: "D MMM YYYY"},
+      initialValue: () => todayInIndia(),
+      components: {input: RecentDateInput},
     }),
     defineField({
       name: "notes",
@@ -110,8 +113,8 @@ export const cashNotes = defineType({
       const totalValue = denomination * total;
 
       return {
-        title: `₹${denomination} · ${total} notes = ₹${totalValue}/-`,
-        subtitle: formatBundleBreakdown(count100, count50, looseNotes ?? 0),
+        title: `₹${denomination} notes, ${formatInr(totalValue)}`,
+        subtitle: `${formatNumber(total)} notes: ${formatBundleBreakdown(count100, count50, looseNotes ?? 0)}`,
         media: sanityIcon(Banknote),
       };
     },

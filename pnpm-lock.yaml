@@ -41,6 +41,9 @@ importers:
       '@sanity/icons':
         specifier: ^5.4.1
         version: 5.4.1(react@19.3.1)
+      '@sanity/themer':
+        specifier: ^2.0.2
+        version: 2.0.2(@types/react@19.2.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@7.1.0(@babel/core@7.29.21(supports-color@8.1.1))(@babel/runtime@7.28.6)(@noble/hashes@2.5.1)(@rolldown/plugin-babel@0.3.2(@babel/core@7.29.21(supports-color@8.1.1))(@babel/runtime@7.28.6)(rolldown@1.5.1)(vite@8.4.4(@types/node@20.19.30)(jiti@2.7.0)(yaml@2.9.1)))(@types/node@20.19.30)(@types/react-dom@19.2.3(@types/react@19.2.9))(@types/react@19.2.9)(bare-buffer@3.7.4)(debug@4.4.3(supports-color@8.1.1))(immer@10.2.0)(jiti@2.7.0)(prismjs@1.27.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@8.1.1)(typescript@5.9.3))(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)
       '@sanity/ui':
         specifier: ^4.4.16
         version: 4.4.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
@@ -3018,6 +3021,17 @@ packages:
     resolution: {integrity: sha512-FgaiEa3upiwizx1YHEHOiyoahpKmvzeWl4+UFZUs14KCs2ILVX/SCGoPp+hrKIZtOoJwFwOe7bdyxHr3UTs+vg==}
     engines: {node: '>=18.0.0'}
     hasBin: true
+
+  '@sanity/themer@2.0.2':
+    resolution: {integrity: sha512-ta0i/LWlrs0nFNjkGbxwfs/j5mcZDe9vSfQWYM38o1YHUdQuFxYJqz5ZlxouSwq1pN3MxM4KWeYUYfSH+DqQQg==}
+    engines: {node: '>=24.11'}
+    peerDependencies:
+      react: ^19.3.1
+      react-dom: ^19.3.1
+      sanity: ^7.0.0-0
+    peerDependenciesMeta:
+      sanity:
+        optional: true
 
   '@sanity/types@6.28.2':
     resolution: {integrity: sha512-7f31KXfN2dKmN4eD2WaPgKH0g0EPdhb2VhNhsFYjvFNdPx7/bUuyKMhkq6kTjaIEx/TQakdQ7mph8UWtsk1AQQ==}
@@ -10692,6 +10706,29 @@ snapshots:
   '@sanity/template-validator@3.1.1':
     dependencies:
       yaml: 2.9.1
+
+  '@sanity/themer@2.0.2(@types/react@19.2.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@7.1.0(@babel/core@7.29.21(supports-color@8.1.1))(@babel/runtime@7.28.6)(@noble/hashes@2.5.1)(@rolldown/plugin-babel@0.3.2(@babel/core@7.29.21(supports-color@8.1.1))(@babel/runtime@7.28.6)(rolldown@1.5.1)(vite@8.4.4(@types/node@20.19.30)(jiti@2.7.0)(yaml@2.9.1)))(@types/node@20.19.30)(@types/react-dom@19.2.3(@types/react@19.2.9))(@types/react@19.2.9)(bare-buffer@3.7.4)(debug@4.4.3(supports-color@8.1.1))(immer@10.2.0)(jiti@2.7.0)(prismjs@1.27.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@8.1.1)(typescript@5.9.3))(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)':
+    dependencies:
+      '@sanity/color': 3.0.9
+      '@sanity/icons': 5.4.1(react@19.3.1)
+      '@sanity/ui': 4.4.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+      '@xstate/react': 6.1.0(@types/react@19.2.9)(react@19.3.1)(xstate@5.33.5)
+      dequal: 2.0.3
+      motion: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-refractor: 4.0.0(react@19.3.1)
+      refractor: 5.0.0
+      scroll-into-view-if-needed: 3.2.1
+      valibot: 1.6.0(typescript@5.9.3)
+      xstate: 5.33.5
+    optionalDependencies:
+      sanity: 7.1.0(@babel/core@7.29.21(supports-color@8.1.1))(@babel/runtime@7.28.6)(@noble/hashes@2.5.1)(@rolldown/plugin-babel@0.3.2(@babel/core@7.29.21(supports-color@8.1.1))(@babel/runtime@7.28.6)(rolldown@1.5.1)(vite@8.4.4(@types/node@20.19.30)(jiti@2.7.0)(yaml@2.9.1)))(@types/node@20.19.30)(@types/react-dom@19.2.3(@types/react@19.2.9))(@types/react@19.2.9)(bare-buffer@3.7.4)(debug@4.4.3(supports-color@8.1.1))(immer@10.2.0)(jiti@2.7.0)(prismjs@1.27.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@8.1.1)(typescript@5.9.3)
+    transitivePeerDependencies:
+      - '@types/react'
+      - remix
+      - styled-components
+      - typescript
 
   '@sanity/types@6.28.2(@types/react@19.2.9)':
     dependencies:

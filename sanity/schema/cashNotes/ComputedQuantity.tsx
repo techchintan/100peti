@@ -1,7 +1,9 @@
 "use client";
 
-import {Stack, Text} from "@sanity/ui";
+import {Card, Stack, Text} from "@sanity/ui";
 import {useFormValue} from "sanity";
+
+import {formatInr, formatNumber} from "@/lib/format";
 
 export const NOTES_PER_BUNDLE_100 = 100;
 export const NOTES_PER_BUNDLE_50 = 50;
@@ -35,7 +37,7 @@ export function formatBundleBreakdown(bundles100: number, bundles50: number, loo
     parts.push(`${looseNotes} loose`);
   }
 
-  return parts.length > 0 ? parts.join(" + ") : "No notes counted";
+  return parts.length > 0 ? parts.join(" + ") : "none counted";
 }
 
 export function ComputedQuantityInput() {
@@ -51,23 +53,15 @@ export function ComputedQuantityInput() {
   const totalValue = denom * total;
 
   return (
-    <Stack gap={3} padding={3}>
-      <Text size={2} weight="semibold">
-        {total.toLocaleString("en-IN")} notes
-      </Text>
-      <Text muted size={1}>
-        {formatBundleBreakdown(count100, count50, looseCount)}
-      </Text>
-      {denom > 0 ? (
-        <Text size={1} weight="medium">
-          Value:{" "}
-          {totalValue.toLocaleString("en-IN", {
-            style: "currency",
-            currency: "INR",
-            maximumFractionDigits: 0,
-          })}
+    <Card border padding={4} radius={3} tone="primary">
+      <Stack gap={3}>
+        <Text size={3} weight="semibold">
+          {formatInr(totalValue)}
         </Text>
-      ) : null}
-    </Stack>
+        <Text muted size={1}>
+          {formatNumber(total)} notes: {formatBundleBreakdown(count100, count50, looseCount)}
+        </Text>
+      </Stack>
+    </Card>
   );
 }

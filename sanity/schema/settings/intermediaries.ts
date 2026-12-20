@@ -3,13 +3,16 @@ import {defineField, defineType} from "sanity";
 import {StudioIcons} from "@/sanity/studio/icons";
 
 export const intermediaries = defineType({
-  title: "Intermediaries",
+  title: "Person",
   name: "intermediaries",
   type: "document",
   icon: StudioIcons.people,
-  groups: [
-    {name: "details", title: "Details", default: true},
-    {name: "bank", title: "Bank Details"},
+  fieldsets: [
+    {
+      name: "bank",
+      title: "Bank account",
+      options: {columns: 2, collapsible: true, collapsed: true},
+    },
   ],
   orderings: [
     {
@@ -22,52 +25,49 @@ export const intermediaries = defineType({
     defineField({
       name: "name",
       title: "Name",
-      group: "details",
       type: "string",
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: "relationship",
       title: "Relationship",
-      group: "details",
       type: "string",
-      description: "e.g. Family, Friend, Business",
+      description: "Like brother, friend or business partner.",
     }),
     defineField({
       name: "mobileNumber",
-      title: "Mobile Number",
-      group: "details",
+      title: "Mobile number",
       type: "string",
     }),
     defineField({
       name: "bankName",
-      title: "Bank Name",
-      group: "bank",
+      title: "Bank",
+      fieldset: "bank",
       type: "string",
     }),
     defineField({
       name: "accountNumber",
-      title: "Account Number",
-      group: "bank",
+      title: "Account number",
+      fieldset: "bank",
       type: "string",
       validation: (Rule) => Rule.regex(/^\d*$/, {name: "digits only"}).warning(),
     }),
     defineField({
       name: "ifscCode",
-      title: "IFSC Code",
-      group: "bank",
+      title: "IFSC code",
+      fieldset: "bank",
       type: "string",
     }),
     defineField({
       name: "swiftCode",
-      title: "SWIFT Code",
-      group: "bank",
+      title: "SWIFT code",
+      fieldset: "bank",
       type: "string",
     }),
     defineField({
       name: "bankLocation",
-      title: "Bank Branch / Location",
-      group: "bank",
+      title: "Branch",
+      fieldset: "bank",
       type: "string",
     }),
   ],
@@ -80,7 +80,7 @@ export const intermediaries = defineType({
     },
     prepare: ({name, relationship, mobileNumber, bankName}) => ({
       title: name || "Unnamed person",
-      subtitle: [relationship, mobileNumber, bankName].filter(Boolean).join(" · ") || "No details",
+      subtitle: [relationship, mobileNumber, bankName].filter(Boolean).join(", ") || "No details",
       media: StudioIcons.people,
     }),
   },

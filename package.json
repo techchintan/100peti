@@ -24,6 +24,7 @@
     "@sanity/client": "^7.28.0",
     "@sanity/code-input": "^8.0.2",
     "@sanity/icons": "^5.4.1",
+    "@sanity/themer": "^2.0.2",
     "@sanity/ui": "^4.4.16",
     "@sanity/vision": "^7.1.0",
     "class-variance-authority": "^0.7.1",

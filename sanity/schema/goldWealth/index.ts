@@ -9,16 +9,17 @@ import {
   type GoldType,
 } from "@/lib/finance/gold";
 import {sanityIcon} from "@/sanity/studio/icons";
+import {RupeeInput} from "@/sanity/studio/inputs";
 
 export const goldWealth = defineType({
   name: "goldWealth",
-  title: "Gold Wealth",
+  title: "Gold",
   type: "document",
   icon: sanityIcon(Gem),
-  groups: [
-    {name: "details", title: "Details", default: true},
-    {name: "values", title: "Values"},
-    {name: "invoices", title: "Invoices"},
+  fieldsets: [
+    {name: "gold", title: "The gold", options: {columns: 2}},
+    {name: "purchase", title: "Purchase", options: {columns: 2}},
+    {name: "keeping", title: "Who has it and where", options: {columns: 2}},
   ],
   orderings: [
     {
@@ -35,15 +36,13 @@ export const goldWealth = defineType({
   fields: [
     defineField({
       name: "itemName",
-      title: "Item Name",
-      group: "details",
+      title: "Name",
       type: "string",
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: "goldType",
       title: "Type",
-      group: "details",
       type: "string",
       initialValue: "ornament",
       validation: (Rule) => Rule.required(),
@@ -55,8 +54,8 @@ export const goldWealth = defineType({
     }),
     defineField({
       name: "category",
+      fieldset: "gold",
       title: "What it is",
-      group: "details",
       type: "string",
       options: {
         list: Object.values(GOLD_CATEGORIES)
@@ -66,16 +65,16 @@ export const goldWealth = defineType({
     }),
     defineField({
       name: "weightGrams",
-      title: "Weight (grams)",
-      group: "details",
+      fieldset: "gold",
+      title: "Weight in grams",
       type: "number",
       description: "Net gold weight, without stones. The website shows it in tola too.",
       validation: (Rule) => Rule.required().positive(),
     }),
     defineField({
       name: "purity",
+      fieldset: "gold",
       title: "Purity",
-      group: "details",
       type: "string",
       initialValue: "22k",
       validation: (Rule) => Rule.required(),
@@ -88,72 +87,74 @@ export const goldWealth = defineType({
     }),
     defineField({
       name: "huid",
+      fieldset: "gold",
       title: "HUID",
-      group: "details",
       type: "string",
       description: "The 6-character hallmark ID stamped on the piece.",
     }),
     defineField({
       name: "owner",
+      fieldset: "keeping",
       title: "Belongs to",
-      group: "details",
       type: "string",
     }),
     defineField({
       name: "location",
+      fieldset: "keeping",
       title: "Kept at",
-      group: "details",
       type: "string",
-      description: "e.g. Home locker, Bank locker",
+      description: "Like home locker or bank locker.",
     }),
     defineField({
       name: "notes",
       title: "Notes",
-      group: "details",
       type: "text",
       rows: 3,
     }),
     defineField({
       name: "purchaseDate",
-      title: "Purchase Date",
-      group: "values",
+      fieldset: "purchase",
+      title: "Bought on",
       type: "date",
+      options: {dateFormat: "D MMM YYYY"},
       validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: "seller",
+      fieldset: "purchase",
       title: "Bought from",
-      group: "values",
       type: "string",
     }),
     defineField({
       name: "purchasePrice",
-      title: "Price Paid (INR)",
-      group: "values",
+      fieldset: "purchase",
+      title: "Price paid",
       type: "number",
+      components: {input: RupeeInput},
       description: "Full amount, with making charges and GST. Use 0 for a gift.",
       validation: (Rule) => Rule.required().min(0).precision(0),
     }),
     defineField({
       name: "makingCharges",
-      title: "Making Charges (INR)",
-      group: "values",
+      fieldset: "purchase",
+      title: "Making charges",
       type: "number",
+      components: {input: RupeeInput},
       description: "The part of the price that was making charges.",
       validation: (Rule) => Rule.min(0).precision(0),
     }),
     defineField({
       name: "valueOverride",
-      title: "Value Today (INR)",
-      group: "values",
+      fieldset: "purchase",
+      title: "Value today",
       type: "number",
+      components: {input: RupeeInput},
       description: "Leave empty to work it out from the gold rate.",
       validation: (Rule) => Rule.min(0).precision(0),
     }),
     defineField({
       name: "invoices",
       title: "Invoices",
-      group: "invoices",
       type: "array",
       readOnly: true,
       description:

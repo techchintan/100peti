@@ -1,72 +1,53 @@
-"use client";
-
 import {defineField, defineType} from "sanity";
 
+import {entryKind, entryParties, isMoneyIn, type RokdaEntry} from "@/lib/finance/portfolio";
+import {formatDate, formatInrSigned, todayInIndia} from "@/lib/format";
+import {EntryForm} from "@/sanity/studio/entry/EntryForm";
+import {PersonInput} from "@/sanity/studio/entry/PersonInput";
 import {StudioIcons} from "@/sanity/studio/icons";
-import {TransactionPreview} from "@/sanity/studio/TransactionPreview";
-
-const formatInr = (amount?: number) =>
-  (amount ?? 0).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  });
+import {RecentDateInput, RupeeInput} from "@/sanity/studio/inputs";
+import {KINDS} from "@/sanity/studio/kinds";
 
 export const transactions = defineType({
   name: "transactions",
-  title: "Transactions",
+  title: "Rokda entry",
   type: "document",
   icon: StudioIcons.receipt,
   __experimental_formPreviewTitle: false,
-  components: {
-    preview: TransactionPreview,
-  },
-  groups: [
-    {name: "details", title: "Details", default: true},
-    {name: "lentMoney", title: "Lent Money"},
-    {name: "between", title: "Between"},
-  ],
+  components: {input: EntryForm},
+  fieldsets: [{name: "people", title: "Who", options: {columns: 2}}],
   orderings: [
     {
-      title: "Date (newest first)",
+      title: "Newest first",
       name: "dateDesc",
       by: [{field: "transactionDate", direction: "desc"}],
     },
     {
-      title: "Date (oldest first)",
+      title: "Oldest first",
       name: "dateAsc",
       by: [{field: "transactionDate", direction: "asc"}],
     },
     {
-      title: "Amount (high to low)",
+      title: "Largest amount",
       name: "amountDesc",
       by: [{field: "transactionAmount", direction: "desc"}],
     },
     {
-      title: "Amount (low to high)",
+      title: "Smallest amount",
       name: "amountAsc",
       by: [{field: "transactionAmount", direction: "asc"}],
     },
   ],
   fields: [
-    defineField({
-      name: "transactionDate",
-      title: "Transaction Date",
-      group: "details",
-      type: "date",
-      validation: (Rule) => Rule.required(),
-    }),
+    // EntryForm sets these two together, as one choice at the top of the form.
     defineField({
       name: "transactionType",
-      title: "Transaction Type",
-      group: "details",
+      title: "Type",
       type: "string",
-      description: "Income adds cash. Expense removes cash.",
-      initialValue: () => "income",
+      hidden: true,
+      initialValue: "income",
       validation: (Rule) => Rule.required(),
       options: {
-        layout: "radio",
-        direction: "horizontal",
         list: [
           {title: "Income", value: "income"},
           {title: "Expense", value: "expense"},
@@ -74,84 +55,92 @@ export const transactions = defineType({
       },
     }),
     defineField({
+      name: "isBorrow",
+      title: "Lent money",
+      type: "boolean",
+      hidden: true,
+      initialValue: false,
+      validation: (Rule) =>
+        Rule.custom((value, context) =>
+          value && context.document?.transactionType !== "expense"
+            ? "Choose Lent at the top of the form"
+            : true,
+        ),
+    }),
+    defineField({
       name: "transactionAmount",
-      title: "Amount (INR)",
-      group: "details",
+      title: "Amount",
       type: "number",
-      description: "Enter amount in rupees without commas.",
-      validation: (Rule) => Rule.required().positive().precision(0),
+      components: {input: RupeeInput},
+      validation: (Rule) => [
+        Rule.required().error("Enter the amount"),
+        Rule.positive().error("Enter an amount above 0"),
+        Rule.precision(0).error("Enter whole rupees, without paise"),
+      ],
     }),
     defineField({
       name: "transactionDescription",
-      title: "Description",
-      group: "details",
+      title: "What it was for",
       type: "text",
-      rows: 4,
+      rows: 2,
     }),
     defineField({
-      name: "isBorrow",
-      title: "Is Lent Money",
-      group: "lentMoney",
-      type: "boolean",
-      description: "Money lent to someone. Counts under Lent Money on the dashboard.",
-      initialValue: () => false,
-      validation: (Rule) =>
-        Rule.custom((value, context) => {
-          if (value && context.document?.transactionType !== "expense") {
-            return "Lent money must use transaction type Expense";
-          }
-          return true;
-        }),
+      name: "transactionDate",
+      title: "Date",
+      type: "date",
+      options: {dateFormat: "D MMM YYYY"},
+      initialValue: () => todayInIndia(),
+      components: {input: RecentDateInput},
+      validation: (Rule) => [
+        Rule.required().error("Choose a date"),
+        Rule.custom((value) =>
+          typeof value === "string" && value > todayInIndia() ? "This date is in the future" : true,
+        ).warning(),
+      ],
     }),
     defineField({
       name: "borrower",
-      title: "Lent Money to",
-      group: "lentMoney",
+      title: "Lent to",
       type: "reference",
       to: [{type: "intermediaries"}],
+      components: {input: PersonInput},
       hidden: ({document}) => !document?.isBorrow && !document?.returnedAt,
       validation: (Rule) =>
-        Rule.custom((value, context) => {
-          if (context.document?.isBorrow && !value) {
-            return "Select who received the lent money";
-          }
-          return true;
-        }),
-    }),
-    defineField({
-      name: "returnedAt",
-      title: "Returned On",
-      group: "lentMoney",
-      type: "date",
-      readOnly: true,
-      description: "Set by Record return on the website. This entry no longer counts as spending.",
-      hidden: ({document}) => !document?.returnedAt,
-    }),
-    defineField({
-      name: "isReturn",
-      title: "Lent Money Coming Back",
-      group: "lentMoney",
-      type: "boolean",
-      readOnly: true,
-      description: "Set by Record return on the website. It adds cash but isn't income.",
-      hidden: ({document}) => !document?.isReturn,
+        Rule.custom((value, context) =>
+          context.document?.isBorrow && !value ? "Choose who has the money" : true,
+        ),
     }),
     defineField({
       name: "sender",
-      title: "Sender",
-      description: "Who is sending the money",
-      group: "between",
+      title: "From",
       type: "reference",
       to: [{type: "intermediaries"}],
+      fieldset: "people",
+      components: {input: PersonInput},
     }),
     defineField({
       name: "receiver",
-      title: "Receiver",
-      description: "Who is receiving the money",
-      group: "between",
+      title: "To",
       type: "reference",
       to: [{type: "intermediaries"}],
+      fieldset: "people",
+      components: {input: PersonInput},
+      // "Lent to" already says it.
+      hidden: ({document}) => {
+        const to = (document?.receiver as {_ref?: string} | undefined)?._ref;
+        const borrower = (document?.borrower as {_ref?: string} | undefined)?._ref;
+        return Boolean(document?.isBorrow) && (!to || to === borrower);
+      },
+      validation: (Rule) =>
+        Rule.custom((value, context) => {
+          const from = (context.document?.sender as {_ref?: string} | undefined)?._ref;
+          const to = (value as {_ref?: string} | undefined)?._ref;
+          return to && to === from ? "From and To are the same person" : true;
+        }).warning(),
     }),
+    // Set by "Record return" on the website.
+    defineField({name: "returnedAt", title: "Returned on", type: "date", hidden: true}),
+    defineField({name: "isReturn", title: "Lent money back", type: "boolean", hidden: true}),
   ],
   preview: {
     select: {
@@ -168,40 +157,32 @@ export const transactions = defineType({
     },
     prepare: ({
       transactionDate,
-      transactionAmount,
+      transactionAmount = 0,
+      transactionDescription,
       sender,
       receiver,
       borrower,
-      transactionType,
-      isBorrow,
-      returnedAt,
-      isReturn,
-      transactionDescription,
+      ...entry
     }) => {
-      const isLent = Boolean(isBorrow);
-      const prefix = transactionType === "income" ? "+" : "-";
-      const parties = isLent
-        ? `Lent to ${borrower ?? "unknown"}`
-        : `Between ${sender ?? "?"} → ${receiver ?? "?"}`;
-
+      const transaction = {...entry, transactionAmount, transactionDescription};
+      const kind = entryKind(transaction as RokdaEntry);
+      const {Icon, label, className} = KINDS[kind];
+      const people = entryParties({
+        ...(transaction as RokdaEntry),
+        sender: {name: sender},
+        receiver: {name: receiver},
+        borrower: {name: borrower},
+      });
       return {
-        title: `${prefix} ${formatInr(transactionAmount)}`,
-        subtitle: `${transactionDate ? new Date(transactionDate).toLocaleDateString("en-IN") : "No date"} · ${parties}`,
-        media: isLent
-          ? StudioIcons.lentPreview
-          : transactionType === "income"
-            ? StudioIcons.incomePreview
-            : StudioIcons.expensePreview,
-        transactionDate,
-        transactionAmount,
-        sender,
-        receiver,
-        borrower,
-        transactionType,
-        isBorrow,
-        returnedAt,
-        isReturn,
-        transactionDescription,
+        title: transactionDescription?.trim() || label,
+        subtitle: [
+          formatInrSigned(isMoneyIn(kind) ? transactionAmount : -transactionAmount),
+          transactionDate ? formatDate(transactionDate) : "No date",
+          people,
+        ]
+          .filter(Boolean)
+          .join(", "),
+        media: <Icon className={className} size={18} strokeWidth={2} />,
       };
     },
   },

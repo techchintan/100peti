@@ -1,4 +1,20 @@
-import type {StructureResolver} from "sanity/structure";
+import type {LucideIcon} from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Banknote,
+  BookOpenText,
+  ChartSpline,
+  Gem,
+  HandCoins,
+  LineChart,
+  NotebookPen,
+  Scale,
+  Settings,
+  Undo2,
+  Users,
+} from "lucide-react";
+import type {DefaultDocumentNodeResolver, StructureResolver} from "sanity/structure";
 
 import {
   GROQ_ACTIVE_LENT,
@@ -7,146 +23,91 @@ import {
   GROQ_RETURNED,
 } from "@/lib/finance/portfolio";
 
+import {apiVersion} from "./env";
 import {GOLD_SETTINGS_ID} from "./schema/goldSettings/id";
-import {StudioIcons} from "./studio/icons";
-import {FinanceOverview} from "./studio/FinanceOverview";
+import {sanityIcon} from "./studio/icons";
+import {ENTRY_TEMPLATES, type NewEntryKind} from "./studio/kinds";
+import {PersonEntries} from "./studio/PersonEntries";
 
-const DATE_DESC = [{field: "transactionDate", direction: "desc" as const}];
+type SortBy = {field: string; direction: "asc" | "desc"};
 
-const transactionList = (S: Parameters<StructureResolver>[0], title: string, filter: string) =>
-  S.documentList()
-    .title(title)
-    .schemaType("transactions")
-    .filter(filter)
-    .defaultOrdering(DATE_DESC);
+/** One flat menu with the website's names, so everything is one click away. */
+export const structure: StructureResolver = (S) => {
+  const entries = (
+    id: string,
+    title: string,
+    icon: LucideIcon,
+    filter: string,
+    newKinds: NewEntryKind[],
+  ) =>
+    S.listItem()
+      .id(id)
+      .title(title)
+      .icon(sanityIcon(icon))
+      .child(
+        S.documentList()
+          .id(id)
+          .title(title)
+          .apiVersion(apiVersion)
+          .schemaType("transactions")
+          .filter(filter)
+          .defaultOrdering([{field: "transactionDate", direction: "desc"}])
+          .initialValueTemplates(
+            newKinds.map((kind) => S.initialValueTemplateItem(ENTRY_TEMPLATES[kind])),
+          ),
+      );
 
-export const structure: StructureResolver = (S) =>
-  S.list()
-    .title("Sudani Finance")
+  const records = (type: string, title: string, icon: LucideIcon, sortBy: SortBy) =>
+    S.listItem()
+      .id(type)
+      .title(title)
+      .icon(sanityIcon(icon))
+      .child(S.documentTypeList(type).id(type).title(title).defaultOrdering([sortBy]));
+
+  const single = (id: string, title: string, icon: LucideIcon, type: string, documentId: string) =>
+    S.listItem()
+      .id(id)
+      .title(title)
+      .icon(sanityIcon(icon))
+      .child(S.editor().id(id).schemaType(type).documentId(documentId).title(title));
+
+  return S.list()
+    .id("root")
+    .title("100 Peti")
     .items([
-      S.listItem()
-        .title("Overview")
-        .icon(StudioIcons.overview)
-        .child(S.component().component(FinanceOverview).title("Finance Overview")),
+      entries("transactions", "Rokda", BookOpenText, '_type == "transactions"', [
+        "income",
+        "expense",
+        "lent",
+      ]),
+      entries("income", "Income", ArrowDownLeft, GROQ_REGULAR_INCOME, ["income"]),
+      entries("expense", "Expense", ArrowUpRight, GROQ_REGULAR_EXPENSE, ["expense"]),
+      entries("lent", "Lent out", HandCoins, GROQ_ACTIVE_LENT, ["lent"]),
+      entries("returned", "Returned", Undo2, GROQ_RETURNED, []),
       S.divider(),
-      S.listItem()
-        .title("Transactions")
-        .icon(StudioIcons.transactions)
-        .child(
-          S.list()
-            .title("Transactions")
-            .items([
-              S.listItem()
-                .title("All Transactions")
-                .icon(StudioIcons.allTransactions)
-                .child(transactionList(S, "All Transactions", '_type == "transactions"')),
-              S.divider(),
-              S.listItem()
-                .title("Income")
-                .icon(StudioIcons.income)
-                .child(transactionList(S, "Income", GROQ_REGULAR_INCOME)),
-              S.listItem()
-                .title("Expenses")
-                .icon(StudioIcons.expense)
-                .child(transactionList(S, "Expenses", GROQ_REGULAR_EXPENSE)),
-              S.listItem()
-                .title("Lent Money")
-                .icon(StudioIcons.lent)
-                .child(transactionList(S, "Lent Money", GROQ_ACTIVE_LENT)),
-              S.listItem()
-                .title("Returned")
-                .icon(StudioIcons.lent)
-                .child(transactionList(S, "Returned", GROQ_RETURNED)),
-            ]),
-        ),
+      records("cashNotes", "New notes", Banknote, {field: "denomination", direction: "desc"}),
+      records("tradingInvestment", "Trading", LineChart, {
+        field: "currentValue",
+        direction: "desc",
+      }),
+      records("goldWealth", "Gold", Gem, {field: "purchaseDate", direction: "desc"}),
+      single("goldRate", "Gold rate", Scale, "goldSettings", GOLD_SETTINGS_ID),
       S.divider(),
-      S.listItem()
-        .title("Wealth")
-        .icon(StudioIcons.gold)
-        .child(
-          S.list()
-            .title("Wealth")
-            .items([
-              S.listItem()
-                .title("New Notes")
-                .icon(StudioIcons.cashNotes)
-                .child(
-                  S.documentTypeList("cashNotes")
-                    .title("New Notes")
-                    .defaultOrdering([{field: "denomination", direction: "desc"}]),
-                ),
-              S.listItem()
-                .title("Trading & Investment")
-                .icon(StudioIcons.trading)
-                .child(
-                  S.documentTypeList("tradingInvestment")
-                    .title("Trading & Investment")
-                    .defaultOrdering([{field: "currentValue", direction: "desc"}]),
-                ),
-              S.listItem()
-                .title("Gold Wealth")
-                .icon(StudioIcons.gold)
-                .child(
-                  S.documentTypeList("goldWealth")
-                    .title("Gold Wealth")
-                    .defaultOrdering([{field: "purchaseDate", direction: "desc"}]),
-                ),
-              S.listItem()
-                .title("Net Worth History")
-                .icon(StudioIcons.overview)
-                .child(
-                  S.documentTypeList("netWorthMonth")
-                    .title("Net Worth History")
-                    .defaultOrdering([{field: "month", direction: "desc"}]),
-                ),
-              S.listItem()
-                .title("Gold Rate")
-                .icon(StudioIcons.gold)
-                .child(
-                  S.editor()
-                    .schemaType("goldSettings")
-                    .documentId(GOLD_SETTINGS_ID)
-                    .title("Gold Rate"),
-                ),
-            ]),
-        ),
+      records("note", "Notebook", NotebookPen, {field: "_createdAt", direction: "desc"}),
+      records("intermediaries", "People", Users, {field: "name", direction: "asc"}),
       S.divider(),
-      S.listItem()
-        .title("Notebook")
-        .icon(StudioIcons.notebook)
-        .child(
-          S.documentTypeList("note")
-            .title("Notebook")
-            .defaultOrdering([{field: "_createdAt", direction: "desc"}]),
-        ),
-      S.divider(),
-      S.listItem()
-        .title("People")
-        .icon(StudioIcons.people)
-        .child(
-          S.documentTypeList("intermediaries")
-            .title("Intermediaries")
-            .defaultOrdering([{field: "name", direction: "asc"}]),
-        ),
-      S.divider(),
-      S.listItem()
-        .title("Website")
-        .icon(StudioIcons.home)
-        .child(
-          S.list()
-            .title("Website")
-            .items([
-              S.listItem()
-                .title("Home Page")
-                .icon(StudioIcons.home)
-                .child(S.editor().schemaType("home").documentId("home").title("Home Page")),
-              S.listItem()
-                .title("Site Settings")
-                .icon(StudioIcons.settings)
-                .child(
-                  S.editor().schemaType("settings").documentId("settings").title("Site Settings"),
-                ),
-            ]),
-        ),
-      S.divider(),
+      records("netWorthMonth", "Net worth history", ChartSpline, {
+        field: "month",
+        direction: "desc",
+      }),
+      single("settings", "Family name", Settings, "settings", "settings"),
     ]);
+};
+
+export const defaultDocumentNode: DefaultDocumentNodeResolver = (S, {schemaType}) =>
+  schemaType === "intermediaries"
+    ? S.document().views([
+        S.view.form().title("Details"),
+        S.view.component(PersonEntries).title("Rokda entries"),
+      ])
+    : S.document();

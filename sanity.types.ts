@@ -118,12 +118,12 @@ export type TradingInvestment = {
   _updatedAt: string;
   _rev: string;
   name: string;
+  investedAmount: number;
+  currentValue: number;
   platform?: string;
   assetType?: "stock" | "mutual-fund" | "etf" | "bond" | "other";
   status?: "active" | "sold";
   purchaseDate?: string;
-  investedAmount: number;
-  currentValue: number;
   notes?: string;
 };
 
@@ -155,16 +155,16 @@ export type Transactions = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  transactionDate: string;
   transactionType: "income" | "expense";
+  isBorrow?: boolean;
   transactionAmount: number;
   transactionDescription?: string;
-  isBorrow?: boolean;
+  transactionDate: string;
   borrower?: IntermediariesReference;
-  returnedAt?: string;
-  isReturn?: boolean;
   sender?: IntermediariesReference;
   receiver?: IntermediariesReference;
+  returnedAt?: string;
+  isReturn?: boolean;
 };
 
 export type Intermediaries = {
@@ -278,44 +278,6 @@ export type SanityImageHotspot = {
   y: number;
   height: number;
   width: number;
-};
-
-export type SanityReleaseMetadata = {
-  _type: "sanity.releaseMetadata";
-  title?: string;
-  description?: string;
-  releaseType: "asap" | "scheduled" | "undecided";
-  intendedPublishAt?: string;
-  cardinality?: "many" | "one";
-};
-
-export type SystemRelease = {
-  _id: string;
-  _type: "system.release";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  name?: string;
-  state?:
-    | "active"
-    | "archiving"
-    | "unarchiving"
-    | "archived"
-    | "published"
-    | "publishing"
-    | "scheduled"
-    | "scheduling";
-  error?: {
-    message?: string;
-  };
-  publishAt?: string;
-  publishedAt?: string;
-  metadata?: SanityReleaseMetadata;
-  finalDocumentStates?: Array<{
-    id?: string;
-    _key: string;
-  }>;
-  userId?: string;
 };
 
 export type Code = {
@@ -446,8 +408,6 @@ export type AllSanitySchemaTypes =
   | Settings
   | SanityImageCrop
   | SanityImageHotspot
-  | SanityReleaseMetadata
-  | SystemRelease
   | Code
   | SanityImagePaletteSwatch
   | SanityImagePalette
@@ -520,17 +480,15 @@ export type ROKDA_TRANSACTIONS_RESULT = Array<{
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  transactionDate: string;
   transactionType: "expense" | "income";
+  isBorrow?: boolean;
   transactionAmount: number;
   transactionDescription?: string;
-  isBorrow?: boolean;
+  transactionDate: string;
   borrower: {
     _id: string;
     name: string;
   } | null;
-  returnedAt?: string;
-  isReturn?: boolean;
   sender: {
     _id: string;
     name: string;
@@ -539,6 +497,8 @@ export type ROKDA_TRANSACTIONS_RESULT = Array<{
     _id: string;
     name: string;
   } | null;
+  returnedAt?: string;
+  isReturn?: boolean;
 }>;
 
 // Source: sanity/queries.ts
@@ -651,17 +611,15 @@ export type HOME_PAGE_RESULT = {
     _createdAt: string;
     _updatedAt: string;
     _rev: string;
-    transactionDate: string;
     transactionType: "expense" | "income";
+    isBorrow?: boolean;
     transactionAmount: number;
     transactionDescription?: string;
-    isBorrow?: boolean;
+    transactionDate: string;
     borrower: {
       _id: string;
       name: string;
     } | null;
-    returnedAt?: string;
-    isReturn?: boolean;
     sender: {
       _id: string;
       name: string;
@@ -670,6 +628,8 @@ export type HOME_PAGE_RESULT = {
       _id: string;
       name: string;
     } | null;
+    returnedAt?: string;
+    isReturn?: boolean;
   }>;
   totals: {
     income: number;
@@ -777,17 +737,15 @@ export type ROKDA_PAGE_RESULT = {
     _createdAt: string;
     _updatedAt: string;
     _rev: string;
-    transactionDate: string;
     transactionType: "expense" | "income";
+    isBorrow?: boolean;
     transactionAmount: number;
     transactionDescription?: string;
-    isBorrow?: boolean;
+    transactionDate: string;
     borrower: {
       _id: string;
       name: string;
     } | null;
-    returnedAt?: string;
-    isReturn?: boolean;
     sender: {
       _id: string;
       name: string;
@@ -796,6 +754,8 @@ export type ROKDA_PAGE_RESULT = {
       _id: string;
       name: string;
     } | null;
+    returnedAt?: string;
+    isReturn?: boolean;
   }>;
   totals: {
     income: number;

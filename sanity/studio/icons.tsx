@@ -1,28 +1,7 @@
 "use client";
 
 import type {LucideIcon, LucideProps} from "lucide-react";
-import {
-  MinusIcon,
-  PlusIcon,
-  Banknote,
-  Code2,
-  ExternalLink,
-  Gem,
-  HandCoins,
-  Home,
-  Image,
-  IndianRupee,
-  LayoutDashboard,
-  LineChart,
-  List,
-  NotebookPen,
-  Receipt,
-  Settings,
-  TrendingDown,
-  TrendingUp,
-  Users,
-  Wallet,
-} from "lucide-react";
+import {Code2, ExternalLink, Home, Image, Receipt, Settings, Users} from "lucide-react";
 
 export function sanityIcon(Icon: LucideIcon, size = 18) {
   function SanityLucideIcon(props: LucideProps) {
@@ -34,25 +13,11 @@ export function sanityIcon(Icon: LucideIcon, size = 18) {
 }
 
 export const StudioIcons = {
-  overview: sanityIcon(LayoutDashboard),
-  transactions: sanityIcon(Wallet),
-  allTransactions: sanityIcon(List),
-  income: sanityIcon(TrendingUp),
-  expense: sanityIcon(TrendingDown),
-  lent: sanityIcon(HandCoins),
+  receipt: sanityIcon(Receipt),
   people: sanityIcon(Users),
   home: sanityIcon(Home),
   settings: sanityIcon(Settings),
-  receipt: sanityIcon(Receipt),
-  rupee: sanityIcon(IndianRupee),
-  cashNotes: sanityIcon(Banknote),
-  trading: sanityIcon(LineChart),
-  gold: sanityIcon(Gem),
-  notebook: sanityIcon(NotebookPen),
   openDashboard: sanityIcon(ExternalLink),
   image: sanityIcon(Image),
   code: sanityIcon(Code2),
-  incomePreview: sanityIcon(PlusIcon, 16),
-  expensePreview: sanityIcon(MinusIcon, 16),
-  lentPreview: sanityIcon(HandCoins, 16),
 };

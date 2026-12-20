@@ -13,7 +13,7 @@ export default async function RokdaPage() {
   return (
     <>
       <PageHeader title="Rokda" description="Every rupee in, out and lent.">
-        <StudioLink href="/studio/structure/transactions">Add entry in Studio</StudioLink>
+        <StudioLink href="/studio/overview">Add entry in Studio</StudioLink>
       </PageHeader>
 
       <FigureStrip>

@@ -1,0 +1,60 @@
+/* Same meanings as the website: green in, red out, purple lent. */
+.in,
+.out,
+.lent {
+  font-variant-numeric: tabular-nums;
+}
+
+.in {
+  color: #0b7350;
+}
+
+.out {
+  color: #ae1b32;
+}
+
+.lent {
+  color: #6b45b5;
+}
+
+[data-scheme="dark"] .in {
+  color: #5fc9a2;
+}
+
+[data-scheme="dark"] .out {
+  color: #f08796;
+}
+
+[data-scheme="dark"] .lent {
+  color: #bda2f2;
+}
+
+/* A picked row has its own background, so its text keeps Studio's colour. */
+[data-selected] .in,
+[data-selected] .out,
+[data-selected] .lent,
+[aria-selected="true"] .in,
+[aria-selected="true"] .out,
+[aria-selected="true"] .lent {
+  color: inherit;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.row > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row > :last-child {
+  flex-shrink: 0;
+  font-weight: 600;
+}

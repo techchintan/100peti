@@ -52,3 +52,20 @@ export function formatNumber(value: number, maximumFractionDigits = 0) {
 export function todayInIndia() {
   return new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
 }
+
+/** 1,25,000 as "1 lakh 25 thousand", to catch a missing or extra zero. */
+export function amountInWords(amount: number) {
+  let rest = Math.round(Math.abs(amount));
+  const parts: string[] = [];
+  for (const [size, name] of [
+    [1e7, "crore"],
+    [1e5, "lakh"],
+    [1e3, "thousand"],
+  ] as const) {
+    const count = Math.floor(rest / size);
+    if (count > 0) parts.push(`${formatNumber(count)} ${name}`);
+    rest %= size;
+  }
+  if (rest > 0 || parts.length === 0) parts.push(String(rest));
+  return parts.join(" ");
+}

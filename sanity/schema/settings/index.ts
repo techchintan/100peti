@@ -7,21 +7,17 @@ export const settings = defineType({
   name: "settings",
   type: "document",
   icon: StudioIcons.settings,
-  groups: [
-    {name: "brand", title: "Brand", default: true},
-    {name: "header", title: "Navigation"},
-  ],
   fields: [
     defineField({
       name: "brand",
       title: "Brand",
-      group: "brand",
       type: "object",
       fields: [
         defineField({
           name: "name",
-          title: "Family / Site Name",
+          title: "Family name",
           type: "string",
+          description: "Shown under the logo on the website.",
           validation: (Rule) => Rule.required(),
         }),
       ],
@@ -29,7 +25,8 @@ export const settings = defineType({
     defineField({
       name: "header",
       title: "Header Navigation",
-      group: "header",
+      // The website draws its own menu now. Kept so the saved links stay readable.
+      hidden: true,
       type: "object",
       fields: [
         defineField({
@@ -97,7 +94,7 @@ export const settings = defineType({
     select: {title: "brand.name"},
     prepare: ({title}) => ({
       title: title || "Site Settings",
-      subtitle: "Navigation & branding",
+      subtitle: "Name on the website",
       media: StudioIcons.settings,
     }),
   },

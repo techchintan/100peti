@@ -1,11 +1,13 @@
 import {NotebookPen} from "lucide-react";
 import {defineField, defineType} from "sanity";
 
+import {formatInr} from "@/lib/format";
 import {sanityIcon} from "@/sanity/studio/icons";
+import {RupeeInput} from "@/sanity/studio/inputs";
 
 export const note = defineType({
   name: "note",
-  title: "Notebook",
+  title: "Note",
   type: "document",
   icon: sanityIcon(NotebookPen),
   orderings: [
@@ -27,8 +29,9 @@ export const note = defineType({
     }),
     defineField({
       name: "amount",
-      title: "Amount (INR)",
+      title: "Amount",
       type: "number",
+      components: {input: RupeeInput},
       description:
         "Optional, just to remember. It never changes your cash, lent money or net worth.",
       validation: (Rule) => Rule.positive().precision(0),
@@ -49,10 +52,7 @@ export const note = defineType({
     select: {title: "title", isDone: "isDone", amount: "amount"},
     prepare: ({title, isDone, amount}) => ({
       title: title || "Untitled note",
-      subtitle: [
-        isDone ? "Done" : "Open",
-        amount ? `₹${Number(amount).toLocaleString("en-IN")}` : null,
-      ]
+      subtitle: [isDone ? "Done" : "Open", amount ? formatInr(amount) : null]
         .filter(Boolean)
         .join(", "),
       media: sanityIcon(NotebookPen),
