@@ -101,15 +101,15 @@ export function PetiHero({netWorth, holdings}: {netWorth: number; holdings: Hold
         </p>
       </div>
 
-      <ul className="grid border-t border-white/12 bg-black/15 lg:grid-cols-5">
+      <ul className="grid border-t border-white/12 bg-black/15 xl:grid-cols-5">
         {holdings.map(({key, label, href, value, note}) => (
           <li
             key={key}
-            className="border-white/12 not-first:border-t lg:not-first:border-t-0 lg:not-first:border-l"
+            className="border-white/12 not-first:border-t xl:not-first:border-t-0 xl:not-first:border-l"
           >
             <Link
               href={href}
-              className="grid h-full grid-cols-[1fr_auto] items-baseline gap-x-4 px-5 py-3.5 transition-colors hover:bg-white/6 focus-visible:bg-white/10 focus-visible:outline-none lg:block lg:py-4"
+              className="grid h-full grid-cols-[1fr_auto] items-baseline gap-x-4 px-5 py-3.5 transition-colors hover:bg-white/6 focus-visible:bg-white/10 focus-visible:outline-none xl:block xl:py-4"
             >
               <span className="flex items-center gap-2 text-white/80">
                 <span

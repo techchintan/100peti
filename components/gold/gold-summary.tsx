@@ -32,7 +32,7 @@ export function GoldSummary({
   today: string;
 }) {
   return (
-    <div className="mb-6 grid gap-4 sm:mb-8 lg:grid-cols-[3fr_2fr]">
+    <div className="mb-6 grid grid-cols-1 gap-4 sm:mb-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section className="panel flex flex-col">
         <div className="px-5 pt-5 pb-6">
           <h2 className="text-muted-foreground">Total weight</h2>
