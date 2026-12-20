@@ -1,12 +1,15 @@
 "use client";
 
-import {useOptimistic, useTransition} from "react";
+import {useOptimistic, useState, useTransition} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {Check} from "lucide-react";
 import {toast} from "sonner";
 
 import {Amount} from "@/components/finance/page-shell";
+import {ConfirmDialog, type Confirmation} from "@/components/records/confirm-dialog";
+import {NoteForm} from "@/components/records/note-form";
+import {RecordDialog} from "@/components/records/record-form";
 import {formatInr} from "@/lib/format";
 import type {Note} from "@/lib/notebook";
 import {requestJson} from "@/lib/request";
@@ -19,6 +22,8 @@ type Change = {id: string; done: boolean; at: string};
 export function NotebookPages({notes, now}: {notes: Note[]; now: string}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
+  const [editing, setEditing] = useState<Note | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   // A ticked note keeps its place until the page reloads its data, so it doesn't jump away.
   const [shown, applyChange] = useOptimistic(notes, (current, {id, done, at}: Change) =>
     current.map((note) =>
@@ -61,21 +66,60 @@ export function NotebookPages({notes, now}: {notes: Note[]; now: string}) {
             <h2 className="pt-5 pr-5 pl-[4.75rem] text-lg font-semibold">{title}</h2>
             <ul className="divide-y">
               {group.map((note) => (
-                <NoteRow key={note.id} note={note} now={now} onToggle={() => toggle(note)} />
+                <NoteRow
+                  key={note.id}
+                  note={note}
+                  now={now}
+                  onToggle={() => toggle(note)}
+                  onEdit={() => setEditing(note)}
+                  onDelete={() => setConfirmation(confirmDelete(note))}
+                />
               ))}
             </ul>
           </section>
         ),
       )}
+
+      <RecordDialog open={editing !== null} onClose={() => setEditing(null)}>
+        {editing ? (
+          <NoteForm key={editing.id} note={editing} onClose={() => setEditing(null)} />
+        ) : null}
+      </RecordDialog>
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );
 }
+
+const confirmDelete = (note: Note): Confirmation => ({
+  title: "Delete this note?",
+  body: note.isDone
+    ? `“${note.title}” goes for good. It can't be undone.`
+    : `“${note.title}” goes for good. To keep it as done, tick it off instead.`,
+  confirmLabel: "Delete",
+  keepLabel: "Keep it",
+  destructive: true,
+  url: `/api/records/notes/${note.id}`,
+  method: "DELETE",
+  message: "Note deleted",
+});
 
 function byId(notes: Note[], id: string) {
   return notes.find((note) => note.id === id);
 }
 
-function NoteRow({note, now, onToggle}: {note: Note; now: string; onToggle: () => void}) {
+function NoteRow({
+  note,
+  now,
+  onToggle,
+  onEdit,
+  onDelete,
+}: {
+  note: Note;
+  now: string;
+  onToggle: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const {isDone} = note;
 
   return (
@@ -129,13 +173,29 @@ function NoteRow({note, now, onToggle}: {note: Note; now: string; onToggle: () =
 
         <NoteTimeline note={note} now={now} />
 
-        <Link
-          href={`/studio/intent/edit/id=${note.id};type=note`}
-          prefetch={false}
-          className="text-primary mt-3 inline-block text-sm font-medium hover:underline"
-        >
-          Edit in Studio
-        </Link>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="text-primary cursor-pointer hover:underline"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="text-destructive cursor-pointer hover:underline"
+          >
+            Delete
+          </button>
+          <Link
+            href={`/studio/intent/edit/id=${note.id};type=note`}
+            prefetch={false}
+            className="text-muted-foreground hover:underline"
+          >
+            Edit in Studio
+          </Link>
+        </div>
       </div>
     </li>
   );

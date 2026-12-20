@@ -11,8 +11,8 @@ import type {CashNote, DashboardTotals, RokdaTransactionLike, TradingInvestment}
 const RETURNED_LOAN_PREFIX = "Lent cash (returned later)";
 const RETURN_PREFIX = "Received back from";
 
-const GROQ_IS_RETURN = `(coalesce(isReturn, false) || string::startsWith(coalesce(transactionDescription, ""), "${RETURN_PREFIX}"))`;
-const GROQ_IS_RETURNED_LOAN = `(defined(returnedAt) || string::startsWith(coalesce(transactionDescription, ""), "${RETURNED_LOAN_PREFIX}"))`;
+const GROQ_IS_RETURN = `coalesce(isReturn, string::startsWith(coalesce(transactionDescription, ""), "${RETURN_PREFIX}"))`;
+const GROQ_IS_RETURNED_LOAN = `(defined(returnedAt) || (!defined(isReturn) && string::startsWith(coalesce(transactionDescription, ""), "${RETURNED_LOAN_PREFIX}")))`;
 
 /** GROQ filter: money earned, without loans coming back. */
 export const GROQ_REGULAR_INCOME = `_type == "transactions" && transactionType == "income" && !${GROQ_IS_RETURN}`;
@@ -44,10 +44,12 @@ export function entryKind(transaction: RokdaTransactionLike): EntryKind {
   const description = transaction.transactionDescription ?? "";
 
   if (transaction.transactionType === "income") {
-    return transaction.isReturn || description.startsWith(RETURN_PREFIX) ? "return" : "income";
+    return (transaction.isReturn ?? description.startsWith(RETURN_PREFIX)) ? "return" : "income";
   }
   if (isActiveLent(transaction)) return "lent";
-  return transaction.returnedAt || description.startsWith(RETURNED_LOAN_PREFIX)
+  if (transaction.returnedAt) return "returnedLoan";
+  // Entries saved on the website say outright that they aren't part of a return.
+  return transaction.isReturn == null && description.startsWith(RETURNED_LOAN_PREFIX)
     ? "returnedLoan"
     : "expense";
 }

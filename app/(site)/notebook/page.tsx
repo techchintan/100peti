@@ -1,11 +1,12 @@
 import {EmptyState, PageHeader, StudioLink} from "@/components/finance/page-shell";
 import {NotebookPages} from "@/components/notebook/notebook-pages";
+import {WriteNoteButton} from "@/components/records/list-actions";
 import {getNotebookPageData} from "@/lib/finance/data";
 
 export const dynamic = "force-dynamic";
 export const metadata = {title: "Notebook"};
 
-const NEW_NOTE_HREF = "/studio/intent/create/type=note;template=note";
+const STUDIO_HREF = "/studio/structure/note";
 
 export default async function NotebookPage() {
   const notes = await getNotebookPageData();
@@ -13,7 +14,8 @@ export default async function NotebookPage() {
   return (
     <>
       <PageHeader title="Notebook" description="Things to remember until they're done.">
-        <StudioLink href={NEW_NOTE_HREF}>Write a note in Studio</StudioLink>
+        <StudioLink href={STUDIO_HREF}>Manage in Studio</StudioLink>
+        <WriteNoteButton />
       </PageHeader>
 
       {notes.length === 0 ? (
@@ -21,7 +23,7 @@ export default async function NotebookPage() {
           title="A fresh notebook"
           description="Write down what you need to remember, like money to return to your sister. Tick it off here when it's done."
         >
-          <StudioLink href={NEW_NOTE_HREF}>Write your first note</StudioLink>
+          <WriteNoteButton label="Write your first note" />
         </EmptyState>
       ) : (
         <NotebookPages notes={notes} now={new Date().toISOString()} />

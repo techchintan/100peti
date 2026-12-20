@@ -7,6 +7,7 @@ import {requireSession} from "@/lib/auth";
 import {todayInIndia} from "@/lib/format";
 import {toNote, type StoredNote} from "@/lib/notebook";
 import {getNetWorth, getTradingGain, type PortfolioSummary} from "@/lib/wealth";
+import type {PersonOption} from "@/lib/records/people";
 import {fetchFresh} from "@/sanity/lib/fetch";
 import {PRIVATE_TYPES} from "@/sanity/private/private-ids";
 import {
@@ -14,6 +15,7 @@ import {
   HOME_PAGE,
   NEW_NOTES_PAGE,
   NOTES,
+  PEOPLE_PAGE,
   ROKDA_PAGE,
   TRADING_PAGE,
 } from "@/sanity/queries";
@@ -28,7 +30,13 @@ import {
 } from "./net-worth-history";
 import {saveNetWorthMonth} from "./net-worth-store";
 import {enrichWealthFromCashNotes, normalizeDashboardTotals, normalizePortfolio} from "./portfolio";
-import type {CashNote, DashboardTotals, NotesPortfolioSummary, TradingInvestment} from "./types";
+import type {
+  CashNote,
+  DashboardTotals,
+  NotesPortfolioSummary,
+  Person,
+  TradingInvestment,
+} from "./types";
 
 type Transactions = ROKDA_TRANSACTIONS_RESULT;
 
@@ -52,6 +60,7 @@ export async function getHomePageData() {
   const page = await fetchFresh<
     GoldPage & {
       transactions: Transactions | null;
+      people: PersonOption[] | null;
       totals: DashboardTotals;
       portfolio: PortfolioSummary;
       cashNotes: CashNote[] | null;
@@ -93,6 +102,12 @@ export async function getHomePageData() {
     goldTotals,
     goldSettings: gold.settings,
     cashFlow: toCashFlowTransactions(page.transactions),
+    entryContext: {
+      entries: page.transactions ?? [],
+      people: page.people ?? [],
+      cash: totals.cash,
+      today: todayInIndia(),
+    },
     recent: (page.transactions ?? []).slice(0, 6),
     lentByPerson: buildLentByPerson(page.transactions),
     openNotes: (page.notes ?? []).map(toNote).filter((note) => !note.isDone),
@@ -105,11 +120,26 @@ export async function getHomePageData() {
 
 export async function getRokdaPageData() {
   await requireSession();
-  const page = await fetchFresh<{transactions: Transactions | null; totals: DashboardTotals}>(
-    ROKDA_PAGE,
-    {type: "all"},
-  );
-  return {transactions: page.transactions ?? [], totals: normalizeDashboardTotals(page.totals)};
+  const page = await fetchFresh<{
+    transactions: Transactions | null;
+    people: PersonOption[] | null;
+    totals: DashboardTotals;
+  }>(ROKDA_PAGE, {type: "all"});
+  const totals = normalizeDashboardTotals(page.totals);
+  return {
+    totals,
+    entryContext: {
+      entries: page.transactions ?? [],
+      people: page.people ?? [],
+      cash: totals.cash,
+      today: todayInIndia(),
+    },
+  };
+}
+
+export async function getPeoplePageData() {
+  await requireSession();
+  return (await fetchFresh<Person[] | null>(PEOPLE_PAGE)) ?? [];
 }
 
 export async function getNotesPageData() {

@@ -1,4 +1,5 @@
 import {Amount, Figure, FigureStrip, PageHeader, StudioLink} from "@/components/finance/page-shell";
+import {AddEntryButton} from "@/components/records/entry-actions";
 import {getRokdaPageData} from "@/lib/finance/data";
 import {formatInr} from "@/lib/format";
 
@@ -7,13 +8,15 @@ import {Ledger} from "./ledger";
 export const dynamic = "force-dynamic";
 export const metadata = {title: "Rokda"};
 
-export default async function RokdaPage() {
-  const {transactions, totals} = await getRokdaPageData();
+export default async function RokdaPage({searchParams}: {searchParams: Promise<{q?: string}>}) {
+  const [{entryContext, totals}, {q}] = await Promise.all([getRokdaPageData(), searchParams]);
+  const search = typeof q === "string" ? q : "";
 
   return (
     <>
       <PageHeader title="Rokda" description="Every rupee in, out and lent.">
-        <StudioLink href="/studio/overview">Add entry in Studio</StudioLink>
+        <StudioLink href="/studio/overview">Manage in Studio</StudioLink>
+        <AddEntryButton context={entryContext} />
       </PageHeader>
 
       <FigureStrip>
@@ -31,7 +34,7 @@ export default async function RokdaPage() {
         </Figure>
       </FigureStrip>
 
-      <Ledger entries={transactions} />
+      <Ledger key={search} context={entryContext} initialSearch={search} />
     </>
   );
 }

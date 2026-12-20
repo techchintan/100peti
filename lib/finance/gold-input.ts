@@ -1,3 +1,5 @@
+import {asObject, isCalendarDate, toNumber, toText, type Result} from "@/lib/parse";
+
 import {
   GOLD_CATEGORIES,
   GOLD_PURITIES,
@@ -28,28 +30,8 @@ export type GoldInput = {
 
 export type GoldInputErrors = Partial<Record<keyof GoldInput, string>>;
 
-type Result<T, E> = {ok: true; data: T} | {ok: false; errors: E};
-
-function toNumber(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value !== "string" || !value.trim()) return null;
-  const number = Number(value.replace(/[,₹\s]/g, ""));
-  return Number.isFinite(number) ? number : null;
-}
-
-function toText(value: unknown, max: number): string | null {
-  if (typeof value !== "string") return null;
-  return value.trim().slice(0, max) || null;
-}
-
-export function isCalendarDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
-
 export function parseGoldInput(raw: unknown, today: string): Result<GoldInput, GoldInputErrors> {
-  const body = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const body = asObject(raw);
   const errors: GoldInputErrors = {};
 
   const itemName = toText(body.itemName, 120);
@@ -119,7 +101,7 @@ export function parseGoldInput(raw: unknown, today: string): Result<GoldInput, G
 export type GoldRateInput = {ratePer10g: number; tolaStandard: TolaStandard};
 
 export function parseGoldRate(raw: unknown): Result<GoldRateInput, string> {
-  const body = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const body = asObject(raw);
   const ratePer10g = toNumber(body.ratePer10g);
   const tolaStandard = TOLA_STANDARDS.find((s) => s.value === body.tolaStandard)?.value;
 

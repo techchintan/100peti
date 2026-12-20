@@ -5,7 +5,7 @@ import {usePathname} from "next/navigation";
 
 import {cn} from "@/lib/utils";
 
-import {navItems} from "./nav-items";
+import {navItems, peopleItem} from "./nav-items";
 import {ShellActions} from "./shell-actions";
 
 /** A small trunk, the "peti" in the name. */
@@ -42,7 +42,7 @@ export function AppShell({
       <aside className="bg-card sticky top-0 hidden h-dvh flex-col border-r px-4 py-6 lg:flex">
         <Brand name={brandName} />
         <nav aria-label="Main" className="mt-8 space-y-1">
-          {navItems.map(({href, label, icon: Icon}) => {
+          {[...navItems, peopleItem].map(({href, label, icon: Icon}) => {
             const active = pathname === href;
             return (
               <Link

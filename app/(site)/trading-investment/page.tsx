@@ -6,10 +6,12 @@ import {
   PageHeader,
   StudioLink,
 } from "@/components/finance/page-shell";
+import {AddHoldingButton, HoldingMenu} from "@/components/records/list-actions";
 import {getTradingPageData} from "@/lib/finance/data";
 import {getActiveTradingInvestments} from "@/lib/finance/portfolio";
 import type {TradingInvestment} from "@/lib/finance/types";
-import {formatDate, formatInr, formatInrSigned, formatPercent} from "@/lib/format";
+import {formatDate, formatInr, formatInrSigned, formatPercent, todayInIndia} from "@/lib/format";
+import {ASSET_TYPES} from "@/lib/records/record-inputs";
 import {cn} from "@/lib/utils";
 import {getTradingGain} from "@/lib/wealth";
 
@@ -18,13 +20,9 @@ export const metadata = {title: "Trading"};
 
 const STUDIO_HREF = "/studio/structure/tradingInvestment";
 
-const assetLabels: Record<string, string> = {
-  stock: "Stock",
-  "mutual-fund": "Mutual fund",
-  etf: "ETF",
-  bond: "Bond or FD",
-  other: "Other",
-};
+const assetLabels: Record<string, string> = Object.fromEntries(
+  ASSET_TYPES.map(({value, label}) => [value, label]),
+);
 
 const percentOf = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 
@@ -34,11 +32,13 @@ export default async function TradingInvestmentPage() {
   const active = getActiveTradingInvestments(holdings);
   const sold = holdings.filter((holding) => holding.status === "sold");
   const gain = getTradingGain(summary);
+  const today = todayInIndia();
 
   return (
     <>
       <PageHeader title="Trading" description="Stocks, funds, bonds and other investments.">
-        <StudioLink href={STUDIO_HREF}>Add holding in Studio</StudioLink>
+        <StudioLink href={STUDIO_HREF}>Manage in Studio</StudioLink>
+        <AddHoldingButton today={today} />
       </PageHeader>
 
       {holdings.length === 0 ? (
@@ -46,7 +46,7 @@ export default async function TradingInvestmentPage() {
           title="No investments yet"
           description="Add a holding with what you invested and what it is worth now."
         >
-          <StudioLink href={STUDIO_HREF}>Add holding in Studio</StudioLink>
+          <AddHoldingButton today={today} />
         </EmptyState>
       ) : (
         <>
@@ -67,8 +67,15 @@ export default async function TradingInvestmentPage() {
             <Figure label="Active holdings">{active.length}</Figure>
           </FigureStrip>
 
-          <HoldingList title="Active" holdings={active} total={summary.tradingValue} />
-          {sold.length > 0 ? <HoldingList title="Sold or closed" holdings={sold} /> : null}
+          <HoldingList
+            title="Active"
+            holdings={active}
+            total={summary.tradingValue}
+            today={today}
+          />
+          {sold.length > 0 ? (
+            <HoldingList title="Sold or closed" holdings={sold} today={today} />
+          ) : null}
         </>
       )}
     </>
@@ -79,10 +86,12 @@ function HoldingList({
   title,
   holdings,
   total,
+  today,
 }: {
   title: string;
   holdings: TradingInvestment[];
   total?: number;
+  today: string;
 }) {
   const scale = Math.max(...holdings.flatMap((h) => [h.investedAmount, h.currentValue]), 1);
 
@@ -98,7 +107,7 @@ function HoldingList({
             return (
               <li
                 key={holding._id}
-                className="grid gap-x-8 gap-y-4 px-5 py-5 md:grid-cols-[1fr_1fr_auto] md:items-center"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-4 px-5 py-5 md:grid-cols-[1fr_1fr_auto_auto] md:items-center md:gap-x-8"
               >
                 <div className="min-w-0">
                   <h3 className="text-lg font-semibold">{holding.name}</h3>
@@ -114,12 +123,12 @@ function HoldingList({
                   {holding.notes ? <p className="mt-1 text-sm">{holding.notes}</p> : null}
                 </div>
 
-                <dl className="space-y-2 text-sm">
+                <dl className="col-span-2 space-y-2 text-sm md:col-span-1">
                   <Bar label="Invested" value={holding.investedAmount} scale={scale} muted />
                   <Bar label="Worth now" value={holding.currentValue} scale={scale} />
                 </dl>
 
-                <div className="md:min-w-32 md:text-right">
+                <div className="col-span-2 md:col-span-1 md:min-w-32 md:text-right">
                   <Amount className={cn("text-lg font-semibold", loss ? "text-out" : "text-in")}>
                     {formatInrSigned(holding.gainLoss)}
                   </Amount>
@@ -129,6 +138,9 @@ function HoldingList({
                       ? `, ${percentOf(holding.currentValue, total).toFixed(0)}% of total`
                       : ""}
                   </p>
+                </div>
+                <div className="col-start-2 row-start-1 md:col-start-4">
+                  <HoldingMenu holding={holding} today={today} />
                 </div>
               </li>
             );

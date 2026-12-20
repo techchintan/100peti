@@ -83,6 +83,12 @@ export const transactions = defineType({
       title: "What it was for",
       type: "text",
       rows: 2,
+      // Older returned loans are only recognised by these words, so they can't be reworded here.
+      readOnly: ({document}) => {
+        const entry = document as unknown as RokdaEntry | undefined;
+        if (!entry || entry.returnedAt || entry.isReturn != null) return false;
+        return ["returnedLoan", "return"].includes(entryKind(entry));
+      },
     }),
     defineField({
       name: "transactionDate",
@@ -140,6 +146,13 @@ export const transactions = defineType({
     }),
     // Set by "Record return" on the website.
     defineField({name: "returnedAt", title: "Returned on", type: "date", hidden: true}),
+    defineField({
+      name: "returnOf",
+      title: "The loan this pays back",
+      type: "reference",
+      to: [{type: "transactions"}],
+      hidden: true,
+    }),
     defineField({name: "isReturn", title: "Lent money back", type: "boolean", hidden: true}),
   ],
   preview: {

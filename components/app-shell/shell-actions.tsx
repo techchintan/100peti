@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {PRIVATE_COOKIE} from "@/lib/preferences";
 
+import {peopleItem} from "./nav-items";
+
 const rowClass =
   "text-muted-foreground hover:bg-secondary hover:text-foreground flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors";
 const iconClass =
@@ -82,6 +84,12 @@ export function ShellActions({
           <DropdownMenuContent align="end" className="min-w-48">
             <DropdownMenuItem onSelect={toggleTheme} className="py-2.5">
               {themeLabel}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="py-2.5">
+              <Link href={peopleItem.href}>
+                <peopleItem.icon className="size-4.5" strokeWidth={1.75} />
+                {peopleItem.label}
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="py-2.5">
               <Link href="/studio" prefetch={false}>

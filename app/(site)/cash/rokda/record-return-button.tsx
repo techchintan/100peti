@@ -32,10 +32,7 @@ export function RecordReturnButton({
 
   async function recordReturn() {
     setSaving(true);
-    const result = await requestJson("/api/transactions", "POST", {
-      _id: id,
-      action: "mark_returned",
-    });
+    const result = await requestJson(`/api/entries/${id}/return`, "POST");
     setSaving(false);
 
     if (!result.ok) {

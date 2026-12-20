@@ -1,6 +1,6 @@
 "use client";
 
-import {useId, useRef, useState} from "react";
+import {useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {Upload, X} from "lucide-react";
 import {toast} from "sonner";
@@ -15,8 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {Field, Textarea} from "@/components/ui/field";
 import {Input} from "@/components/ui/input";
-import {Label} from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -360,13 +360,12 @@ export function GoldForm({
 
           <Field label="Notes" error={errors.notes}>
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 name="notes"
                 rows={3}
                 maxLength={2000}
                 defaultValue={item?.notes ?? ""}
-                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full rounded-md border bg-transparent px-3 py-2 outline-none focus-visible:ring-[3px]"
               />
             )}
           </Field>
@@ -447,43 +446,6 @@ export function GoldForm({
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-type ControlProps = {id: string; "aria-invalid": boolean; "aria-describedby"?: string};
-
-function Field({
-  label,
-  error,
-  hint,
-  children,
-}: {
-  label: string;
-  error?: string;
-  hint?: React.ReactNode;
-  children: (props: ControlProps) => React.ReactNode;
-}) {
-  const id = useId();
-  const noteId = `${id}-note`;
-
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children({
-        id,
-        "aria-invalid": Boolean(error),
-        "aria-describedby": error || hint ? noteId : undefined,
-      })}
-      {error ? (
-        <p id={noteId} className="text-destructive text-sm font-medium">
-          {error}
-        </p>
-      ) : hint ? (
-        <div id={noteId} className="text-muted-foreground text-sm">
-          {hint}
-        </div>
-      ) : null}
-    </div>
   );
 }
 

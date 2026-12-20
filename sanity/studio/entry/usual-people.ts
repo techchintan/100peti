@@ -3,21 +3,20 @@ import {useClient, type SanityClient} from "sanity";
 
 import {GROQ_ACTIVE_LENT, GROQ_REGULAR_EXPENSE, GROQ_REGULAR_INCOME} from "@/lib/finance/portfolio";
 
+import {
+  rankPeople,
+  RECENT_ENTRIES,
+  usualPersonId,
+  type PartyRow,
+  type PersonRole,
+  type UsualPeople,
+} from "@/lib/records/usual-people";
+
 import {apiVersion} from "../../env";
 import type {NewEntryKind} from "../kinds";
 
-export type PersonRole = "sender" | "receiver" | "borrower";
-type Person = {id: string; name: string; share: number};
-export type UsualPeople = Record<NewEntryKind, Record<PersonRole, Person[]>>;
-
-const ROLES: PersonRole[] = ["sender", "receiver", "borrower"];
-/** Someone has to be in this share of recent entries before a new one is filled in for you. */
-const USUAL_SHARE = 0.6;
-
-type Row = Partial<Record<PersonRole, string | null>>;
-
 const recent = (filter: string) =>
-  `*[${filter}] | order(transactionDate desc)[0...80]{
+  `*[${filter}] | order(transactionDate desc)[0...${RECENT_ENTRIES}]{
     "sender": sender._ref, "receiver": receiver._ref, "borrower": borrower._ref
   }`;
 
@@ -28,39 +27,18 @@ const QUERY = `{
   "people": *[_type == "intermediaries"]{_id, name}
 }`;
 
-function rank(rows: Row[], role: PersonRole, names: Map<string, string>): Person[] {
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    const id = row[role];
-    if (id && names.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
-  return [...counts]
-    .sort((a, b) => b[1] - a[1])
-    .map(([id, count]) => ({id, name: names.get(id) ?? "", share: count / rows.length}));
-}
-
 export async function fetchUsualPeople(client: SanityClient): Promise<UsualPeople> {
-  const data = await client.fetch<
-    Record<NewEntryKind, Row[]> & {people: {_id: string; name?: string}[]}
+  const {people, ...rows} = await client.fetch<
+    Record<NewEntryKind, PartyRow[]> & {people: {_id: string; name?: string}[]}
   >(QUERY, {}, {perspective: "published"});
-  const names = new Map(data.people.map(({_id, name}) => [_id, name || "Unnamed"]));
-  const forKind = (rows: Row[]) =>
-    Object.fromEntries(ROLES.map((role) => [role, rank(rows, role, names)])) as Record<
-      PersonRole,
-      Person[]
-    >;
-  return {
-    income: forKind(data.income),
-    expense: forKind(data.expense),
-    lent: forKind(data.lent),
-  };
+  return rankPeople(rows, people);
 }
 
 const reference = (id: string) => ({_type: "reference" as const, _ref: id});
 
 export function usualPerson(people: UsualPeople | null, kind: NewEntryKind, role: PersonRole) {
-  const top = people?.[kind][role][0];
-  return top && top.share >= USUAL_SHARE ? reference(top.id) : undefined;
+  const id = usualPersonId(people, kind, role);
+  return id ? reference(id) : undefined;
 }
 
 /** What a new entry starts with: who usually pays and who usually gets it. */

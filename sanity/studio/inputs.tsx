@@ -12,7 +12,8 @@ export function RupeeInput(props: NumberInputProps) {
       {props.renderDefault(props)}
       {props.value ? (
         <Text muted size={1}>
-          {formatInr(props.value)}, {amountInWords(props.value)}
+          {formatInr(props.value)}
+          {props.value >= 1000 ? `, ${amountInWords(props.value)}` : ""}
         </Text>
       ) : null}
     </Stack>

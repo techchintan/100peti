@@ -5,6 +5,10 @@ import {Download, Search} from "lucide-react";
 
 import {SegmentedControl} from "@/components/finance/chart-shell";
 import {Amount} from "@/components/finance/page-shell";
+import {ConfirmDialog, type Confirmation} from "@/components/records/confirm-dialog";
+import {EntryMenu} from "@/components/records/entry-actions";
+import {EntryForm, type EntryContext} from "@/components/records/entry-form";
+import {RecordDialog} from "@/components/records/record-form";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {
@@ -64,10 +68,19 @@ function matchesSearch(entry: Entry, words: string[]) {
   return words.every((word) => haystack.includes(word));
 }
 
-export function Ledger({entries}: {entries: Entry[]}) {
+export function Ledger({
+  context,
+  initialSearch = "",
+}: {
+  context: Omit<EntryContext, "entries"> & {entries: Entry[]};
+  initialSearch?: string;
+}) {
+  const {entries, cash} = context;
   const [kind, setKind] = useState<Filter>("all");
   const [year, setYear] = useState("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const deferredSearch = useDeferredValue(search);
 
@@ -220,7 +233,13 @@ export function Ledger({entries}: {entries: Entry[]}) {
               </div>
               <ul className="divide-y">
                 {rows.map((entry) => (
-                  <LedgerRow key={entry._id} entry={entry} />
+                  <LedgerRow
+                    key={entry._id}
+                    entry={entry}
+                    cash={cash}
+                    onEdit={() => setEditing(entry)}
+                    onConfirm={setConfirmation}
+                  />
                 ))}
               </ul>
             </div>
@@ -235,18 +254,40 @@ export function Ledger({entries}: {entries: Entry[]}) {
           </Button>
         </div>
       ) : null}
+
+      <RecordDialog open={editing !== null} onClose={() => setEditing(null)}>
+        {editing ? (
+          <EntryForm
+            key={editing._id}
+            entry={editing}
+            context={context}
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
+      </RecordDialog>
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </section>
   );
 }
 
-function LedgerRow({entry}: {entry: Entry}) {
+function LedgerRow({
+  entry,
+  cash,
+  onEdit,
+  onConfirm,
+}: {
+  entry: Entry;
+  cash: number;
+  onEdit: () => void;
+  onConfirm: (confirmation: Confirmation) => void;
+}) {
   const kind = entryKind(entry);
   const note = entry.transactionDescription?.trim();
   const parties = entryParties(entry);
 
   return (
-    <li className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[6.5rem_1fr_auto] sm:px-5">
-      <p className="text-muted-foreground col-span-2 text-sm sm:col-span-1 sm:pt-0.5">
+    <li className="grid grid-cols-[1fr_auto_auto] items-start gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[6.5rem_1fr_auto_auto] sm:gap-x-4 sm:px-5">
+      <p className="text-muted-foreground col-span-3 text-sm sm:col-span-1 sm:pt-0.5">
         {formatDate(entry.transactionDate)}
       </p>
       <div className="min-w-0">
@@ -268,6 +309,7 @@ function LedgerRow({entry}: {entry: Entry}) {
         </Amount>
         <p className="text-muted-foreground text-sm">{kindStyles[kind].label}</p>
       </div>
+      <EntryMenu entry={entry} cash={cash} onEdit={onEdit} onConfirm={onConfirm} />
     </li>
   );
 }

@@ -28,7 +28,7 @@ export const PORTFOLIO_SUMMARY = groq`{
   "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])
 }`;
 
-export const ROKDA_TRANSACTIONS = groq`*[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {
+export const ROKDA_TRANSACTIONS = groq`*[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc, _createdAt desc) {
     ...,
     _id,
     borrower->{
@@ -116,9 +116,30 @@ export const NOTES = groq`*[_type == "note"] | order(_createdAt desc) {
   contentEditedAt
 }`;
 
+/** Names for the entry form's From, To and Lent to. */
+export const PEOPLE_OPTIONS = groq`*[_type == "intermediaries"] | order(lower(name) asc) {
+  _id,
+  "name": coalesce(name, "Unnamed")
+}`;
+
+export const PEOPLE_PAGE = groq`*[_type == "intermediaries"] | order(lower(name) asc) {
+  _id,
+  "name": coalesce(name, "Unnamed"),
+  relationship,
+  mobileNumber,
+  bankName,
+  accountNumber,
+  ifscCode,
+  swiftCode,
+  bankLocation,
+  "entryCount": count(*[_type == "transactions" && references(^._id)]),
+  "lentMoney": math::sum(*[${GROQ_ACTIVE_LENT} && borrower._ref == ^._id].transactionAmount)
+}`;
+
 /** One request per page: each trip to Sanity costs more than the query itself. */
 export const HOME_PAGE = groq`{
   "transactions": ${ROKDA_TRANSACTIONS},
+  "people": ${PEOPLE_OPTIONS},
   "totals": ${DASHBOARD_TOTALS},
   "portfolio": ${PORTFOLIO_SUMMARY},
   "cashNotes": ${CASH_NOTES},
@@ -133,6 +154,7 @@ export const HOME_PAGE = groq`{
 
 export const ROKDA_PAGE = groq`{
   "transactions": ${ROKDA_TRANSACTIONS},
+  "people": ${PEOPLE_OPTIONS},
   "totals": ${DASHBOARD_TOTALS}
 }`;
 

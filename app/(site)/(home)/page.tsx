@@ -4,6 +4,8 @@ import {CashFlowCharts} from "@/components/finance/cash-flow-charts";
 import {Amount} from "@/components/finance/page-shell";
 import {ExposedRecords} from "@/components/exposed-records";
 import {NetWorthHistory} from "@/components/finance/net-worth-history";
+import {AddEntryButton} from "@/components/records/entry-actions";
+import {WriteNoteButton} from "@/components/records/list-actions";
 import {PetiHero, type Holding} from "@/components/finance/peti-hero";
 import {getHomePageData} from "@/lib/finance/data";
 import {formatGrams, formatTola} from "@/lib/finance/gold";
@@ -24,6 +26,7 @@ export default async function HomePage() {
     goldSettings,
     cashFlow,
     recent,
+    entryContext,
     lentByPerson,
     openNotes,
     exposedRecords,
@@ -91,9 +94,14 @@ export default async function HomePage() {
   const mostLent = Math.max(...lentByPerson.map((person) => person.amount), 1);
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 gap-6">
       {exposedRecords > 0 ? <ExposedRecords count={exposedRecords} /> : null}
       <PetiHero netWorth={netWorth} holdings={holdings} />
+
+      <div className="flex flex-wrap gap-2 max-lg:-order-1">
+        <AddEntryButton context={entryContext} />
+        <WriteNoteButton variant="outline" />
+      </div>
 
       {history.length > 1 ? (
         <NetWorthHistory months={history} />

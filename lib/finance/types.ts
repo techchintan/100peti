@@ -33,6 +33,22 @@ export type TradingInvestment = {
   gainLoss: number;
 };
 
+export type Person = {
+  _id: string;
+  name: string;
+  relationship?: string | null;
+  mobileNumber?: string | null;
+  bankName?: string | null;
+  accountNumber?: string | null;
+  ifscCode?: string | null;
+  swiftCode?: string | null;
+  bankLocation?: string | null;
+  /** Rokda entries this person is part of. */
+  entryCount: number;
+  /** Money they still have of yours. */
+  lentMoney: number;
+};
+
 export type NotesPortfolioSummary = PortfolioSummary & {
   notesBundles100?: number;
   notesBundles50?: number;

@@ -4,9 +4,10 @@ import {Button, Flex, Stack} from "@sanity/ui";
 import {set, useFormValue, type ObjectInputProps} from "sanity";
 
 import {entryKind, type RokdaEntry} from "@/lib/finance/portfolio";
+import type {PersonRole} from "@/lib/records/usual-people";
 
 import {isNewEntryKind} from "../kinds";
-import {useUsualPeople, type PersonRole} from "./usual-people";
+import {useUsualPeople} from "./usual-people";
 
 /** Sanity's own person picker, with the people you use most one tap away while it's empty. */
 export function PersonInput(props: ObjectInputProps) {
