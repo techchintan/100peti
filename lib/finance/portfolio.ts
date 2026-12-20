@@ -1,6 +1,7 @@
 import type {PortfolioSummary} from "@/lib/wealth";
 
 import {getCashNoteValue} from "./cash-notes";
+import type {GoldTotals} from "./gold";
 import type {CashNote, DashboardTotals, RokdaTransactionLike, TradingInvestment} from "./types";
 
 /** GROQ filter: regular expenses (not lent money). */
@@ -13,6 +14,30 @@ export const GROQ_ACTIVE_LENT =
 
 export function isActiveLent(transaction: RokdaTransactionLike) {
   return transaction.transactionType === "expense" && Boolean(transaction.isBorrow);
+}
+
+export type EntryKind = "income" | "expense" | "lent";
+
+export function entryKind(transaction: RokdaTransactionLike): EntryKind {
+  if (transaction.transactionType === "income") return "income";
+  return isActiveLent(transaction) ? "lent" : "expense";
+}
+
+type Person = {name?: string | null} | null;
+
+/** "Lent to Asha", "Asha to Home", whichever side is known, or null. */
+export function entryParties(
+  transaction: RokdaTransactionLike & {borrower?: Person; sender?: Person; receiver?: Person},
+) {
+  if (isActiveLent(transaction)) {
+    return `Lent to ${transaction.borrower?.name || "someone"}`;
+  }
+  const sender = transaction.sender?.name;
+  const receiver = transaction.receiver?.name;
+  if (sender && receiver) return `${sender} to ${receiver}`;
+  if (sender) return `From ${sender}`;
+  if (receiver) return `To ${receiver}`;
+  return null;
 }
 
 export function isReturnedIncome(description?: string | null) {
@@ -51,6 +76,7 @@ export function normalizeDashboardTotals(
 export function normalizePortfolio(
   portfolio?: Partial<PortfolioSummary> | null,
   cashFallback = 0,
+  gold?: GoldTotals,
 ): PortfolioSummary {
   return {
     cash: portfolio?.cash ?? cashFallback,
@@ -59,10 +85,10 @@ export function normalizePortfolio(
     tradingValue: portfolio?.tradingValue ?? EMPTY_PORTFOLIO.tradingValue,
     tradingInvested: portfolio?.tradingInvested ?? EMPTY_PORTFOLIO.tradingInvested,
     tradingCount: portfolio?.tradingCount ?? EMPTY_PORTFOLIO.tradingCount,
-    goldValue: portfolio?.goldValue ?? EMPTY_PORTFOLIO.goldValue,
-    goldPurchase: portfolio?.goldPurchase ?? EMPTY_PORTFOLIO.goldPurchase,
-    goldCount: portfolio?.goldCount ?? EMPTY_PORTFOLIO.goldCount,
-    goldWeight: portfolio?.goldWeight ?? EMPTY_PORTFOLIO.goldWeight,
+    goldValue: gold?.value ?? EMPTY_PORTFOLIO.goldValue,
+    goldPurchase: gold?.paid ?? EMPTY_PORTFOLIO.goldPurchase,
+    goldCount: gold?.count ?? EMPTY_PORTFOLIO.goldCount,
+    goldWeight: gold?.weight ?? EMPTY_PORTFOLIO.goldWeight,
   };
 }
 

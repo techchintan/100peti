@@ -3,8 +3,6 @@ import {groq} from "next-sanity";
 import {GROQ_CASH_NOTE_QUANTITY} from "@/lib/finance/cash-notes";
 import {GROQ_ACTIVE_LENT, GROQ_REGULAR_EXPENSE} from "@/lib/finance/portfolio";
 
-export const HOME = groq`*[_type == "home"][0]`;
-
 export const SETTINGS = groq`*[_type == "settings"][0]`;
 
 export const DASHBOARD_TOTALS = groq`{
@@ -30,11 +28,7 @@ export const PORTFOLIO_SUMMARY = groq`{
   "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),
   "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),
   "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),
-  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"]),
-  "goldValue": math::sum(*[_type == "goldWealth"].currentValue),
-  "goldPurchase": math::sum(*[_type == "goldWealth"].purchasePrice),
-  "goldCount": count(*[_type == "goldWealth"]),
-  "goldWeight": math::sum(*[_type == "goldWealth"].weightGrams)
+  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])
 }`;
 
 export const ROKDA_TRANSACTIONS = groq`*[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {
@@ -80,15 +74,78 @@ export const TRADING_INVESTMENTS = groq`*[_type == "tradingInvestment"] | order(
   "gainLoss": currentValue - investedAmount
 }`;
 
-export const GOLD_WEALTH = groq`*[_type == "goldWealth"] | order(currentValue desc) {
+/** Never selects an invoice's decryption key. That stays on the server. */
+export const GOLD_WEALTH = groq`*[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {
   _id,
-  itemName,
-  weightGrams,
-  purity,
-  location,
+  "itemName": coalesce(itemName, "Gold item"),
+  "goldType": coalesce(goldType, "ornament"),
+  category,
+  "weightGrams": coalesce(weightGrams, 0),
+  "purity": coalesce(purity, "24k"),
   purchaseDate,
-  purchasePrice,
-  currentValue,
+  "purchasePrice": coalesce(purchasePrice, 0),
+  makingCharges,
+  valueOverride,
+  seller,
+  owner,
+  location,
+  huid,
   notes,
-  "gainLoss": currentValue - purchasePrice
+  "invoices": coalesce(invoices[defined(file.asset)]{
+    "key": _key,
+    "name": coalesce(name, "Invoice"),
+    "contentType": coalesce(contentType, "application/octet-stream"),
+    "size": coalesce(size, 0),
+    uploadedAt
+  }, [])
+}`;
+
+export const GOLD_SETTINGS = groq`*[_type == "goldSettings"][0]{
+  ratePer10g,
+  rateDate,
+  tolaStandard
+}`;
+
+export const NOTES = groq`*[_type == "note"] | order(_createdAt desc) {
+  _id,
+  _createdAt,
+  _updatedAt,
+  "title": coalesce(title, "Untitled note"),
+  details,
+  amount,
+  "isDone": coalesce(isDone, false),
+  doneAt,
+  statusChangedAt,
+  contentEditedAt
+}`;
+
+/** One request per page: each trip to Sanity costs more than the query itself. */
+export const HOME_PAGE = groq`{
+  "transactions": ${ROKDA_TRANSACTIONS},
+  "totals": ${DASHBOARD_TOTALS},
+  "portfolio": ${PORTFOLIO_SUMMARY},
+  "cashNotes": ${CASH_NOTES},
+  "gold": ${GOLD_WEALTH},
+  "goldSettings": ${GOLD_SETTINGS},
+  "notes": ${NOTES}
+}`;
+
+export const ROKDA_PAGE = groq`{
+  "transactions": ${ROKDA_TRANSACTIONS},
+  "totals": ${DASHBOARD_TOTALS}
+}`;
+
+export const NEW_NOTES_PAGE = groq`{
+  "cashNotes": ${CASH_NOTES},
+  "portfolio": ${PORTFOLIO_SUMMARY}
+}`;
+
+export const TRADING_PAGE = groq`{
+  "holdings": ${TRADING_INVESTMENTS},
+  "portfolio": ${PORTFOLIO_SUMMARY}
+}`;
+
+export const GOLD_PAGE = groq`{
+  "gold": ${GOLD_WEALTH},
+  "goldSettings": ${GOLD_SETTINGS}
 }`;

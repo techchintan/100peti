@@ -1,102 +1,107 @@
-import type {Home, ROKDA_TRANSACTIONSResult} from "@/sanity.types";
-import {getGoldGain, getNetWorth, getTradingGain} from "@/lib/wealth";
-import {sanityFetch} from "@/sanity/lib/live";
+import "server-only";
+
+import type {ROKDA_TRANSACTIONS_RESULT} from "@/sanity.types";
+import {requireSession} from "@/lib/auth";
+import {toNote, type StoredNote} from "@/lib/notebook";
+import {getNetWorth, getTradingGain, type PortfolioSummary} from "@/lib/wealth";
+import {fetchFresh} from "@/sanity/lib/fetch";
 import {
-  CASH_NOTES,
-  DASHBOARD_TOTALS,
-  HOME,
-  PORTFOLIO_SUMMARY,
-  ROKDA_TRANSACTIONS,
+  GOLD_PAGE,
+  HOME_PAGE,
+  NEW_NOTES_PAGE,
+  NOTES,
+  ROKDA_PAGE,
+  TRADING_PAGE,
 } from "@/sanity/queries";
-import type {PortfolioSummary} from "@/lib/wealth";
 
-import {
-  buildDashboardChartData,
-  toCashFlowTransactions,
-  type CashFlowTransaction,
-  type DashboardChartData,
-} from "./chart-data";
-import {normalizeDashboardTotals, normalizePortfolio, enrichWealthFromCashNotes} from "./portfolio";
-import type {CashNote, DashboardTotals} from "./types";
+import {buildLentByPerson, toCashFlowTransactions} from "./chart-data";
+import {DEFAULT_GOLD_SETTINGS, summariseGold, type GoldItem, type GoldSettings} from "./gold";
+import {enrichWealthFromCashNotes, normalizeDashboardTotals, normalizePortfolio} from "./portfolio";
+import type {CashNote, DashboardTotals, NotesPortfolioSummary, TradingInvestment} from "./types";
 
-export const LIVE_FETCH_OPTIONS = {
-  cache: "no-store" as const,
-  next: {revalidate: 0, tags: [] as string[]},
+type Transactions = ROKDA_TRANSACTIONS_RESULT;
+
+type GoldPage = {
+  gold: GoldItem[] | null;
+  goldSettings: Partial<GoldSettings> | null;
 };
 
-export type HomePageData = {
-  home: Home | null;
-  wealth: PortfolioSummary;
-  totals: DashboardTotals;
-  transactions: CashFlowTransaction[];
-  defaultFinancialYear: string;
-  charts: DashboardChartData;
-  netWorth: number;
-  tradingGain: number;
-  goldGain: number;
-};
+function readGold({gold, goldSettings}: GoldPage) {
+  const settings: GoldSettings = {
+    ratePer10g: goldSettings?.ratePer10g ?? DEFAULT_GOLD_SETTINGS.ratePer10g,
+    rateDate: goldSettings?.rateDate ?? DEFAULT_GOLD_SETTINGS.rateDate,
+    tolaStandard: goldSettings?.tolaStandard ?? DEFAULT_GOLD_SETTINGS.tolaStandard,
+  };
+  return {items: gold ?? [], settings};
+}
 
-export async function getHomePageData(): Promise<HomePageData> {
-  const [{data: transactions}, {data: totals}, {data: portfolio}, {data: home}, {data: cashNotes}] =
-    await Promise.all([
-      sanityFetch<ROKDA_TRANSACTIONSResult>({
-        query: ROKDA_TRANSACTIONS,
-        params: {type: "all"},
-        options: LIVE_FETCH_OPTIONS,
-      }),
-      sanityFetch<DashboardTotals>({
-        query: DASHBOARD_TOTALS,
-        options: LIVE_FETCH_OPTIONS,
-      }),
-      sanityFetch<PortfolioSummary>({
-        query: PORTFOLIO_SUMMARY,
-        options: LIVE_FETCH_OPTIONS,
-      }),
-      sanityFetch<Home>({
-        query: HOME,
-        options: LIVE_FETCH_OPTIONS,
-      }),
-      sanityFetch<CashNote[]>({
-        query: CASH_NOTES,
-        options: LIVE_FETCH_OPTIONS,
-      }),
-    ]);
+export async function getHomePageData() {
+  await requireSession();
 
-  const summary = normalizeDashboardTotals(totals);
-  const wealth = enrichWealthFromCashNotes(normalizePortfolio(portfolio, summary.cash), cashNotes);
-  const cashFlowTransactions = toCashFlowTransactions(transactions);
+  const page = await fetchFresh<
+    GoldPage & {
+      transactions: Transactions | null;
+      totals: DashboardTotals;
+      portfolio: PortfolioSummary;
+      cashNotes: CashNote[] | null;
+      notes: StoredNote[] | null;
+    }
+  >(HOME_PAGE, {type: "all"});
+
+  const gold = readGold(page);
+  const goldTotals = summariseGold(gold.items, gold.settings);
+  const totals = normalizeDashboardTotals(page.totals);
+  const wealth = enrichWealthFromCashNotes(
+    normalizePortfolio(page.portfolio, totals.cash, goldTotals),
+    page.cashNotes,
+  );
 
   return {
-    home: home ?? null,
     wealth,
-    totals: summary,
-    transactions: cashFlowTransactions,
-    defaultFinancialYear: "all",
-    charts: buildDashboardChartData({
-      wealth,
-      transactions,
-    }),
-    netWorth: getNetWorth(wealth),
+    totals,
+    goldTotals,
+    goldSettings: gold.settings,
+    cashFlow: toCashFlowTransactions(page.transactions),
+    recent: (page.transactions ?? []).slice(0, 6),
+    lentByPerson: buildLentByPerson(page.transactions),
+    openNotes: (page.notes ?? []).map(toNote).filter((note) => !note.isDone),
+    netWorth: getNetWorth(wealth, totals.lentMoney),
     tradingGain: getTradingGain(wealth),
-    goldGain: getGoldGain(wealth),
   };
 }
 
 export async function getRokdaPageData() {
-  const [{data: transactions}, {data: totals}] = await Promise.all([
-    sanityFetch<ROKDA_TRANSACTIONSResult>({
-      query: ROKDA_TRANSACTIONS,
-      params: {type: "all"},
-      options: LIVE_FETCH_OPTIONS,
-    }),
-    sanityFetch<DashboardTotals>({
-      query: DASHBOARD_TOTALS,
-      options: LIVE_FETCH_OPTIONS,
-    }),
-  ]);
+  await requireSession();
+  const page = await fetchFresh<{transactions: Transactions | null; totals: DashboardTotals}>(
+    ROKDA_PAGE,
+    {type: "all"},
+  );
+  return {transactions: page.transactions ?? [], totals: normalizeDashboardTotals(page.totals)};
+}
 
-  return {
-    transactions: transactions ?? [],
-    totals: normalizeDashboardTotals(totals),
-  };
+export async function getNotesPageData() {
+  await requireSession();
+  const page = await fetchFresh<{cashNotes: CashNote[] | null; portfolio: NotesPortfolioSummary}>(
+    NEW_NOTES_PAGE,
+  );
+  return {notes: page.cashNotes ?? [], portfolio: page.portfolio};
+}
+
+export async function getTradingPageData() {
+  await requireSession();
+  const page = await fetchFresh<{
+    holdings: TradingInvestment[] | null;
+    portfolio: PortfolioSummary;
+  }>(TRADING_PAGE);
+  return {holdings: page.holdings ?? [], summary: normalizePortfolio(page.portfolio)};
+}
+
+export async function getGoldPageData() {
+  await requireSession();
+  return readGold(await fetchFresh<GoldPage>(GOLD_PAGE));
+}
+
+export async function getNotebookPageData() {
+  await requireSession();
+  return ((await fetchFresh<StoredNote[] | null>(NOTES)) ?? []).map(toNote);
 }

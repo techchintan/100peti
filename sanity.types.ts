@@ -12,7 +12,42 @@
  * ---------------------------------------------------------------------------------
  */
 
+export declare const internalGroqTypeReferenceTo: unique symbol;
+
 // Source: schema.json
+export type Note = {
+  _id: string;
+  _type: "note";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  title: string;
+  details?: string;
+  amount?: number;
+  isDone?: boolean;
+  doneAt?: string;
+  statusChangedAt?: string;
+  contentEditedAt?: string;
+};
+
+export type GoldSettings = {
+  _id: string;
+  _type: "goldSettings";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  ratePer10g: number;
+  rateDate?: string;
+  tolaStandard?: "traditional" | "metric";
+};
+
+export type SanityFileAssetReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sanity.fileAsset";
+};
+
 export type GoldWealth = {
   _id: string;
   _type: "goldWealth";
@@ -20,13 +55,45 @@ export type GoldWealth = {
   _updatedAt: string;
   _rev: string;
   itemName: string;
+  goldType: "ornament" | "bullion";
+  category?:
+    | "necklace"
+    | "mangalsutra"
+    | "chain"
+    | "bangles"
+    | "bracelet"
+    | "ring"
+    | "earrings"
+    | "pendant"
+    | "other-ornament"
+    | "coin"
+    | "bar"
+    | "other-bullion";
   weightGrams: number;
-  purity?: "24k" | "22k" | "18k" | "other";
+  purity: "24k" | "22k" | "18k" | "14k";
+  huid?: string;
+  owner?: string;
   location?: string;
-  purchaseDate?: string;
-  purchasePrice: number;
-  currentValue: number;
   notes?: string;
+  purchaseDate: string;
+  seller?: string;
+  purchasePrice: number;
+  makingCharges?: number;
+  valueOverride?: number;
+  invoices?: Array<{
+    name?: string;
+    contentType?: string;
+    size?: number;
+    uploadedAt?: string;
+    file?: {
+      asset?: SanityFileAssetReference;
+      media?: unknown;
+      _type: "file";
+    };
+    fileKey?: string;
+    _type: "goldInvoice";
+    _key: string;
+  }>;
 };
 
 export type TradingInvestment = {
@@ -60,6 +127,13 @@ export type CashNotes = {
   notes?: string;
 };
 
+export type IntermediariesReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "intermediaries";
+};
+
 export type Transactions = {
   _id: string;
   _type: "transactions";
@@ -71,24 +145,9 @@ export type Transactions = {
   transactionAmount: number;
   transactionDescription?: string;
   isBorrow?: boolean;
-  borrower?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "intermediaries";
-  };
-  sender?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "intermediaries";
-  };
-  receiver?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "intermediaries";
-  };
+  borrower?: IntermediariesReference;
+  sender?: IntermediariesReference;
+  receiver?: IntermediariesReference;
 };
 
 export type Intermediaries = {
@@ -120,44 +179,48 @@ export type Home = {
     canonical?: string;
   };
   tagline?: string;
-  about?: Array<
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?: "normal" | "h1" | "h2" | "h3" | "h4" | "blockquote";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        _type: "image";
-        _key: string;
-      }
-    | ({
-        _key: string;
-      } & Code)
-  >;
+  about?: BlockContent;
 };
+
+export type SanityImageAssetReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+};
+
+export type BlockContent = Array<
+  | {
+      children?: Array<{
+        marks?: Array<string>;
+        text?: string;
+        _type: "span";
+        _key: string;
+      }>;
+      style?: "normal" | "h1" | "h2" | "h3" | "h4" | "blockquote";
+      listItem?: "bullet" | "number";
+      markDefs?: Array<{
+        href?: string;
+        _type: "link";
+        _key: string;
+      }>;
+      level?: number;
+      _type: "block";
+      _key: string;
+    }
+  | {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      _type: "image";
+      _key: string;
+    }
+  | ({
+      _key: string;
+    } & Code)
+>;
 
 export type Settings = {
   _id: string;
@@ -184,43 +247,59 @@ export type Settings = {
   };
 };
 
-export type BlockContent = Array<
-  | {
-      children?: Array<{
-        marks?: Array<string>;
-        text?: string;
-        _type: "span";
-        _key: string;
-      }>;
-      style?: "normal" | "h1" | "h2" | "h3" | "h4" | "blockquote";
-      listItem?: "bullet" | "number";
-      markDefs?: Array<{
-        href?: string;
-        _type: "link";
-        _key: string;
-      }>;
-      level?: number;
-      _type: "block";
-      _key: string;
-    }
-  | {
-      asset?: {
-        _ref: string;
-        _type: "reference";
-        _weak?: boolean;
-        [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-      };
-      media?: unknown;
-      hotspot?: SanityImageHotspot;
-      crop?: SanityImageCrop;
-      alt?: string;
-      _type: "image";
-      _key: string;
-    }
-  | ({
-      _key: string;
-    } & Code)
->;
+export type SanityImageCrop = {
+  _type: "sanity.imageCrop";
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+};
+
+export type SanityImageHotspot = {
+  _type: "sanity.imageHotspot";
+  x: number;
+  y: number;
+  height: number;
+  width: number;
+};
+
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
 
 export type Code = {
   _type: "code";
@@ -251,25 +330,21 @@ export type SanityImagePalette = {
 
 export type SanityImageDimensions = {
   _type: "sanity.imageDimensions";
-  height?: number;
-  width?: number;
-  aspectRatio?: number;
+  height: number;
+  width: number;
+  aspectRatio: number;
 };
 
-export type SanityImageHotspot = {
-  _type: "sanity.imageHotspot";
-  x?: number;
-  y?: number;
-  height?: number;
-  width?: number;
-};
-
-export type SanityImageCrop = {
-  _type: "sanity.imageCrop";
-  top?: number;
-  bottom?: number;
-  left?: number;
-  right?: number;
+export type SanityImageMetadata = {
+  _type: "sanity.imageMetadata";
+  location?: Geopoint;
+  dimensions?: SanityImageDimensions;
+  palette?: SanityImagePalette;
+  lqip?: string;
+  blurHash?: string;
+  thumbHash?: string;
+  hasAlpha?: boolean;
+  isOpaque?: boolean;
 };
 
 export type SanityFileAsset = {
@@ -283,15 +358,22 @@ export type SanityFileAsset = {
   title?: string;
   description?: string;
   altText?: string;
-  sha1hash?: string;
-  extension?: string;
-  mimeType?: string;
-  size?: number;
-  assetId?: string;
+  sha1hash: string;
+  extension: string;
+  mimeType: string;
+  size: number;
+  assetId: string;
   uploadId?: string;
-  path?: string;
-  url?: string;
+  path: string;
+  url: string;
   source?: SanityAssetSourceData;
+};
+
+export type SanityAssetSourceData = {
+  _type: "sanity.assetSourceData";
+  name?: string;
+  id?: string;
+  url?: string;
 };
 
 export type SanityImageAsset = {
@@ -305,27 +387,16 @@ export type SanityImageAsset = {
   title?: string;
   description?: string;
   altText?: string;
-  sha1hash?: string;
-  extension?: string;
-  mimeType?: string;
-  size?: number;
-  assetId?: string;
+  sha1hash: string;
+  extension: string;
+  mimeType: string;
+  size: number;
+  assetId: string;
   uploadId?: string;
-  path?: string;
-  url?: string;
+  path: string;
+  url: string;
   metadata?: SanityImageMetadata;
   source?: SanityAssetSourceData;
-};
-
-export type SanityImageMetadata = {
-  _type: "sanity.imageMetadata";
-  location?: Geopoint;
-  dimensions?: SanityImageDimensions;
-  palette?: SanityImagePalette;
-  lqip?: string;
-  blurHash?: string;
-  hasAlpha?: boolean;
-  isOpaque?: boolean;
 };
 
 export type Geopoint = {
@@ -341,92 +412,39 @@ export type Slug = {
   source?: string;
 };
 
-export type SanityAssetSourceData = {
-  _type: "sanity.assetSourceData";
-  name?: string;
-  id?: string;
-  url?: string;
-};
-
 export type AllSanitySchemaTypes =
+  | Note
+  | GoldSettings
+  | SanityFileAssetReference
   | GoldWealth
   | TradingInvestment
   | CashNotes
+  | IntermediariesReference
   | Transactions
   | Intermediaries
   | Home
-  | Settings
+  | SanityImageAssetReference
   | BlockContent
+  | Settings
+  | SanityImageCrop
+  | SanityImageHotspot
+  | SanityReleaseMetadata
+  | SystemRelease
   | Code
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
-  | SanityImageHotspot
-  | SanityImageCrop
-  | SanityFileAsset
-  | SanityImageAsset
   | SanityImageMetadata
+  | SanityFileAsset
+  | SanityAssetSourceData
+  | SanityImageAsset
   | Geopoint
-  | Slug
-  | SanityAssetSourceData;
-export declare const internalGroqTypeReferenceTo: unique symbol;
-// Source: ./sanity/queries.ts
-// Variable: HOME
-// Query: *[_type == "home"][0]
-export type HOMEResult = {
-  _id: string;
-  _type: "home";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  seo?: {
-    metaTitle?: string;
-    metaDescription?: string;
-    keywords?: Array<string>;
-    canonical?: string;
-  };
-  tagline?: string;
-  about?: Array<
-    | ({
-        _key: string;
-      } & Code)
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "normal";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        _type: "image";
-        _key: string;
-      }
-  >;
-} | null;
+  | Slug;
+
+// Source: sanity/queries.ts
 // Variable: SETTINGS
 // Query: *[_type == "settings"][0]
-export type SETTINGSResult = {
+export type SETTINGS_RESULT = {
   _id: string;
   _type: "settings";
   _createdAt: string;
@@ -450,17 +468,21 @@ export type SETTINGSResult = {
     }>;
   };
 } | null;
+
+// Source: sanity/queries.ts
 // Variable: DASHBOARD_TOTALS
 // Query: {  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  )}
-export type DASHBOARD_TOTALSResult = {
+export type DASHBOARD_TOTALS_RESULT = {
   income: number;
   expense: number;
   lentMoney: number;
   cash: number;
 };
+
+// Source: sanity/queries.ts
 // Variable: PORTFOLIO_SUMMARY
-// Query: {  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  ),  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))}.v),  "notesCount": count(*[_type == "cashNotes"]),  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"]),  "goldValue": math::sum(*[_type == "goldWealth"].currentValue),  "goldPurchase": math::sum(*[_type == "goldWealth"].purchasePrice),  "goldCount": count(*[_type == "goldWealth"]),  "goldWeight": math::sum(*[_type == "goldWealth"].weightGrams)}
-export type PORTFOLIO_SUMMARYResult = {
+// Query: {  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  ),  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))}.v),  "notesCount": count(*[_type == "cashNotes"]),  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])}
+export type PORTFOLIO_SUMMARY_RESULT = {
   cash: number;
   notesValue: number;
   notesCount: number;
@@ -469,14 +491,12 @@ export type PORTFOLIO_SUMMARYResult = {
   tradingValue: number;
   tradingInvested: number;
   tradingCount: number;
-  goldValue: number;
-  goldPurchase: number;
-  goldCount: number;
-  goldWeight: number;
 };
+
+// Source: sanity/queries.ts
 // Variable: ROKDA_TRANSACTIONS
 // Query: *[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {    ...,    _id,    borrower->{        _id,        name,    },    sender->{        _id,        name,    },    receiver->{        _id,        name,    },}
-export type ROKDA_TRANSACTIONSResult = Array<{
+export type ROKDA_TRANSACTIONS_RESULT = Array<{
   _id: string;
   _type: "transactions";
   _createdAt: string;
@@ -500,9 +520,11 @@ export type ROKDA_TRANSACTIONSResult = Array<{
     name: string;
   } | null;
 }>;
+
+// Source: sanity/queries.ts
 // Variable: CASH_NOTES
 // Query: *[_type == "cashNotes"] | order(denomination desc) {  _id,  denomination,  bundles100,  bundles50,  looseNotes,  lastCounted,  notes,  "bundles100Count": coalesce(bundles100, bundles, 0),  "quantity": select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0)),  "totalValue": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))}
-export type CASH_NOTESResult = Array<{
+export type CASH_NOTES_RESULT = Array<{
   _id: string;
   denomination: 10 | 100 | 20 | 200 | 50 | 500;
   bundles100: number;
@@ -514,9 +536,11 @@ export type CASH_NOTESResult = Array<{
   quantity: number;
   totalValue: number;
 }>;
+
+// Source: sanity/queries.ts
 // Variable: TRADING_INVESTMENTS
 // Query: *[_type == "tradingInvestment"] | order(currentValue desc) {  _id,  name,  platform,  assetType,  status,  purchaseDate,  investedAmount,  currentValue,  notes,  "gainLoss": currentValue - investedAmount}
-export type TRADING_INVESTMENTSResult = Array<{
+export type TRADING_INVESTMENTS_RESULT = Array<{
   _id: string;
   name: string;
   platform: string | null;
@@ -528,32 +552,351 @@ export type TRADING_INVESTMENTSResult = Array<{
   notes: string | null;
   gainLoss: number;
 }>;
+
+// Source: sanity/queries.ts
 // Variable: GOLD_WEALTH
-// Query: *[_type == "goldWealth"] | order(currentValue desc) {  _id,  itemName,  weightGrams,  purity,  location,  purchaseDate,  purchasePrice,  currentValue,  notes,  "gainLoss": currentValue - purchasePrice}
-export type GOLD_WEALTHResult = Array<{
+// Query: *[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {  _id,  "itemName": coalesce(itemName, "Gold item"),  "goldType": coalesce(goldType, "ornament"),  category,  "weightGrams": coalesce(weightGrams, 0),  "purity": coalesce(purity, "24k"),  purchaseDate,  "purchasePrice": coalesce(purchasePrice, 0),  makingCharges,  valueOverride,  seller,  owner,  location,  huid,  notes,  "invoices": coalesce(invoices[defined(file.asset)]{    "key": _key,    "name": coalesce(name, "Invoice"),    "contentType": coalesce(contentType, "application/octet-stream"),    "size": coalesce(size, 0),    uploadedAt  }, [])}
+export type GOLD_WEALTH_RESULT = Array<{
   _id: string;
   itemName: string;
+  goldType: "bullion" | "ornament";
+  category:
+    | "bangles"
+    | "bar"
+    | "bracelet"
+    | "chain"
+    | "coin"
+    | "earrings"
+    | "mangalsutra"
+    | "necklace"
+    | "other-bullion"
+    | "other-ornament"
+    | "pendant"
+    | "ring"
+    | null;
   weightGrams: number;
-  purity: "18k" | "22k" | "24k" | "other" | null;
-  location: string | null;
-  purchaseDate: string | null;
+  purity: "14k" | "18k" | "22k" | "24k";
+  purchaseDate: string;
   purchasePrice: number;
-  currentValue: number;
+  makingCharges: number | null;
+  valueOverride: number | null;
+  seller: string | null;
+  owner: string | null;
+  location: string | null;
+  huid: string | null;
   notes: string | null;
-  gainLoss: number;
+  invoices:
+    | Array<{
+        key: string;
+        name: string | "Invoice";
+        contentType: string | "application/octet-stream";
+        size: number | 0;
+        uploadedAt: string | null;
+      }>
+    | Array<never>;
 }>;
 
+// Source: sanity/queries.ts
+// Variable: GOLD_SETTINGS
+// Query: *[_type == "goldSettings"][0]{  ratePer10g,  rateDate,  tolaStandard}
+export type GOLD_SETTINGS_RESULT = {
+  ratePer10g: number;
+  rateDate: string | null;
+  tolaStandard: "metric" | "traditional" | null;
+} | null;
+
+// Source: sanity/queries.ts
+// Variable: NOTES
+// Query: *[_type == "note"] | order(_createdAt desc) {  _id,  _createdAt,  _updatedAt,  "title": coalesce(title, "Untitled note"),  details,  amount,  "isDone": coalesce(isDone, false),  doneAt,  statusChangedAt,  contentEditedAt}
+export type NOTES_RESULT = Array<{
+  _id: string;
+  _createdAt: string;
+  _updatedAt: string;
+  title: string;
+  details: string | null;
+  amount: number | null;
+  isDone: boolean | false;
+  doneAt: string | null;
+  statusChangedAt: string | null;
+  contentEditedAt: string | null;
+}>;
+
+// Source: sanity/queries.ts
+// Variable: HOME_PAGE
+// Query: {  "transactions": *[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {    ...,    _id,    borrower->{        _id,        name,    },    sender->{        _id,        name,    },    receiver->{        _id,        name,    },},  "totals": {  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  )},  "portfolio": {  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  ),  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))}.v),  "notesCount": count(*[_type == "cashNotes"]),  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])},  "cashNotes": *[_type == "cashNotes"] | order(denomination desc) {  _id,  denomination,  bundles100,  bundles50,  looseNotes,  lastCounted,  notes,  "bundles100Count": coalesce(bundles100, bundles, 0),  "quantity": select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0)),  "totalValue": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))},  "gold": *[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {  _id,  "itemName": coalesce(itemName, "Gold item"),  "goldType": coalesce(goldType, "ornament"),  category,  "weightGrams": coalesce(weightGrams, 0),  "purity": coalesce(purity, "24k"),  purchaseDate,  "purchasePrice": coalesce(purchasePrice, 0),  makingCharges,  valueOverride,  seller,  owner,  location,  huid,  notes,  "invoices": coalesce(invoices[defined(file.asset)]{    "key": _key,    "name": coalesce(name, "Invoice"),    "contentType": coalesce(contentType, "application/octet-stream"),    "size": coalesce(size, 0),    uploadedAt  }, [])},  "goldSettings": *[_type == "goldSettings"][0]{  ratePer10g,  rateDate,  tolaStandard},  "notes": *[_type == "note"] | order(_createdAt desc) {  _id,  _createdAt,  _updatedAt,  "title": coalesce(title, "Untitled note"),  details,  amount,  "isDone": coalesce(isDone, false),  doneAt,  statusChangedAt,  contentEditedAt}}
+export type HOME_PAGE_RESULT = {
+  transactions: Array<{
+    _id: string;
+    _type: "transactions";
+    _createdAt: string;
+    _updatedAt: string;
+    _rev: string;
+    transactionDate: string;
+    transactionType: "expense" | "income";
+    transactionAmount: number;
+    transactionDescription?: string;
+    isBorrow?: boolean;
+    borrower: {
+      _id: string;
+      name: string;
+    } | null;
+    sender: {
+      _id: string;
+      name: string;
+    } | null;
+    receiver: {
+      _id: string;
+      name: string;
+    } | null;
+  }>;
+  totals: {
+    income: number;
+    expense: number;
+    lentMoney: number;
+    cash: number;
+  };
+  portfolio: {
+    cash: number;
+    notesValue: number;
+    notesCount: number;
+    notesBundles100: number;
+    notesBundles50: number;
+    tradingValue: number;
+    tradingInvested: number;
+    tradingCount: number;
+  };
+  cashNotes: Array<{
+    _id: string;
+    denomination: 10 | 100 | 20 | 200 | 50 | 500;
+    bundles100: number;
+    bundles50: number;
+    looseNotes: number;
+    lastCounted: string | null;
+    notes: string | null;
+    bundles100Count: number;
+    quantity: number;
+    totalValue: number;
+  }>;
+  gold: Array<{
+    _id: string;
+    itemName: string;
+    goldType: "bullion" | "ornament";
+    category:
+      | "bangles"
+      | "bar"
+      | "bracelet"
+      | "chain"
+      | "coin"
+      | "earrings"
+      | "mangalsutra"
+      | "necklace"
+      | "other-bullion"
+      | "other-ornament"
+      | "pendant"
+      | "ring"
+      | null;
+    weightGrams: number;
+    purity: "14k" | "18k" | "22k" | "24k";
+    purchaseDate: string;
+    purchasePrice: number;
+    makingCharges: number | null;
+    valueOverride: number | null;
+    seller: string | null;
+    owner: string | null;
+    location: string | null;
+    huid: string | null;
+    notes: string | null;
+    invoices:
+      | Array<{
+          key: string;
+          name: string | "Invoice";
+          contentType: string | "application/octet-stream";
+          size: number | 0;
+          uploadedAt: string | null;
+        }>
+      | Array<never>;
+  }>;
+  goldSettings: {
+    ratePer10g: number;
+    rateDate: string | null;
+    tolaStandard: "metric" | "traditional" | null;
+  } | null;
+  notes: Array<{
+    _id: string;
+    _createdAt: string;
+    _updatedAt: string;
+    title: string;
+    details: string | null;
+    amount: number | null;
+    isDone: boolean | false;
+    doneAt: string | null;
+    statusChangedAt: string | null;
+    contentEditedAt: string | null;
+  }>;
+};
+
+// Source: sanity/queries.ts
+// Variable: ROKDA_PAGE
+// Query: {  "transactions": *[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {    ...,    _id,    borrower->{        _id,        name,    },    sender->{        _id,        name,    },    receiver->{        _id,        name,    },},  "totals": {  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  )}}
+export type ROKDA_PAGE_RESULT = {
+  transactions: Array<{
+    _id: string;
+    _type: "transactions";
+    _createdAt: string;
+    _updatedAt: string;
+    _rev: string;
+    transactionDate: string;
+    transactionType: "expense" | "income";
+    transactionAmount: number;
+    transactionDescription?: string;
+    isBorrow?: boolean;
+    borrower: {
+      _id: string;
+      name: string;
+    } | null;
+    sender: {
+      _id: string;
+      name: string;
+    } | null;
+    receiver: {
+      _id: string;
+      name: string;
+    } | null;
+  }>;
+  totals: {
+    income: number;
+    expense: number;
+    lentMoney: number;
+    cash: number;
+  };
+};
+
+// Source: sanity/queries.ts
+// Variable: NEW_NOTES_PAGE
+// Query: {  "cashNotes": *[_type == "cashNotes"] | order(denomination desc) {  _id,  denomination,  bundles100,  bundles50,  looseNotes,  lastCounted,  notes,  "bundles100Count": coalesce(bundles100, bundles, 0),  "quantity": select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0)),  "totalValue": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))},  "portfolio": {  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  ),  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))}.v),  "notesCount": count(*[_type == "cashNotes"]),  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])}}
+export type NEW_NOTES_PAGE_RESULT = {
+  cashNotes: Array<{
+    _id: string;
+    denomination: 10 | 100 | 20 | 200 | 50 | 500;
+    bundles100: number;
+    bundles50: number;
+    looseNotes: number;
+    lastCounted: string | null;
+    notes: string | null;
+    bundles100Count: number;
+    quantity: number;
+    totalValue: number;
+  }>;
+  portfolio: {
+    cash: number;
+    notesValue: number;
+    notesCount: number;
+    notesBundles100: number;
+    notesBundles50: number;
+    tradingValue: number;
+    tradingInvested: number;
+    tradingCount: number;
+  };
+};
+
+// Source: sanity/queries.ts
+// Variable: TRADING_PAGE
+// Query: {  "holdings": *[_type == "tradingInvestment"] | order(currentValue desc) {  _id,  name,  platform,  assetType,  status,  purchaseDate,  investedAmount,  currentValue,  notes,  "gainLoss": currentValue - investedAmount},  "portfolio": {  "cash": (    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)  ),  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),  coalesce(quantity, 0))}.v),  "notesCount": count(*[_type == "cashNotes"]),  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])}}
+export type TRADING_PAGE_RESULT = {
+  holdings: Array<{
+    _id: string;
+    name: string;
+    platform: string | null;
+    assetType: "bond" | "etf" | "mutual-fund" | "other" | "stock" | null;
+    status: "active" | "sold" | null;
+    purchaseDate: string | null;
+    investedAmount: number;
+    currentValue: number;
+    notes: string | null;
+    gainLoss: number;
+  }>;
+  portfolio: {
+    cash: number;
+    notesValue: number;
+    notesCount: number;
+    notesBundles100: number;
+    notesBundles50: number;
+    tradingValue: number;
+    tradingInvested: number;
+    tradingCount: number;
+  };
+};
+
+// Source: sanity/queries.ts
+// Variable: GOLD_PAGE
+// Query: {  "gold": *[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {  _id,  "itemName": coalesce(itemName, "Gold item"),  "goldType": coalesce(goldType, "ornament"),  category,  "weightGrams": coalesce(weightGrams, 0),  "purity": coalesce(purity, "24k"),  purchaseDate,  "purchasePrice": coalesce(purchasePrice, 0),  makingCharges,  valueOverride,  seller,  owner,  location,  huid,  notes,  "invoices": coalesce(invoices[defined(file.asset)]{    "key": _key,    "name": coalesce(name, "Invoice"),    "contentType": coalesce(contentType, "application/octet-stream"),    "size": coalesce(size, 0),    uploadedAt  }, [])},  "goldSettings": *[_type == "goldSettings"][0]{  ratePer10g,  rateDate,  tolaStandard}}
+export type GOLD_PAGE_RESULT = {
+  gold: Array<{
+    _id: string;
+    itemName: string;
+    goldType: "bullion" | "ornament";
+    category:
+      | "bangles"
+      | "bar"
+      | "bracelet"
+      | "chain"
+      | "coin"
+      | "earrings"
+      | "mangalsutra"
+      | "necklace"
+      | "other-bullion"
+      | "other-ornament"
+      | "pendant"
+      | "ring"
+      | null;
+    weightGrams: number;
+    purity: "14k" | "18k" | "22k" | "24k";
+    purchaseDate: string;
+    purchasePrice: number;
+    makingCharges: number | null;
+    valueOverride: number | null;
+    seller: string | null;
+    owner: string | null;
+    location: string | null;
+    huid: string | null;
+    notes: string | null;
+    invoices:
+      | Array<{
+          key: string;
+          name: string | "Invoice";
+          contentType: string | "application/octet-stream";
+          size: number | 0;
+          uploadedAt: string | null;
+        }>
+      | Array<never>;
+  }>;
+  goldSettings: {
+    ratePer10g: number;
+    rateDate: string | null;
+    tolaStandard: "metric" | "traditional" | null;
+  } | null;
+};
+
 // Query TypeMap
-import "@sanity/client";
-declare module "@sanity/client" {
+declare global {
   interface SanityQueries {
-    '*[_type == "home"][0]': HOMEResult;
-    '*[_type == "settings"][0]': SETTINGSResult;
-    '{\n  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),\n  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),\n  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  )\n}': DASHBOARD_TOTALSResult;
-    '{\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  ),\n  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)}.v),\n  "notesCount": count(*[_type == "cashNotes"]),\n  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),\n  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),\n  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),\n  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),\n  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"]),\n  "goldValue": math::sum(*[_type == "goldWealth"].currentValue),\n  "goldPurchase": math::sum(*[_type == "goldWealth"].purchasePrice),\n  "goldCount": count(*[_type == "goldWealth"]),\n  "goldWeight": math::sum(*[_type == "goldWealth"].weightGrams)\n}': PORTFOLIO_SUMMARYResult;
-    '*[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {\n    ...,\n    _id,\n    borrower->{\n        _id,\n        name,\n    },\n    sender->{\n        _id,\n        name,\n    },\n    receiver->{\n        _id,\n        name,\n    },\n}': ROKDA_TRANSACTIONSResult;
-    '*[_type == "cashNotes"] | order(denomination desc) {\n  _id,\n  denomination,\n  bundles100,\n  bundles50,\n  looseNotes,\n  lastCounted,\n  notes,\n  "bundles100Count": coalesce(bundles100, bundles, 0),\n  "quantity": select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n),\n  "totalValue": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)\n}': CASH_NOTESResult;
-    '*[_type == "tradingInvestment"] | order(currentValue desc) {\n  _id,\n  name,\n  platform,\n  assetType,\n  status,\n  purchaseDate,\n  investedAmount,\n  currentValue,\n  notes,\n  "gainLoss": currentValue - investedAmount\n}': TRADING_INVESTMENTSResult;
-    '*[_type == "goldWealth"] | order(currentValue desc) {\n  _id,\n  itemName,\n  weightGrams,\n  purity,\n  location,\n  purchaseDate,\n  purchasePrice,\n  currentValue,\n  notes,\n  "gainLoss": currentValue - purchasePrice\n}': GOLD_WEALTHResult;
+    '*[_type == "settings"][0]': SETTINGS_RESULT;
+    '{\n  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),\n  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),\n  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  )\n}': DASHBOARD_TOTALS_RESULT;
+    '{\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  ),\n  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)}.v),\n  "notesCount": count(*[_type == "cashNotes"]),\n  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),\n  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),\n  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),\n  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),\n  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])\n}': PORTFOLIO_SUMMARY_RESULT;
+    '*[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {\n    ...,\n    _id,\n    borrower->{\n        _id,\n        name,\n    },\n    sender->{\n        _id,\n        name,\n    },\n    receiver->{\n        _id,\n        name,\n    },\n}': ROKDA_TRANSACTIONS_RESULT;
+    '*[_type == "cashNotes"] | order(denomination desc) {\n  _id,\n  denomination,\n  bundles100,\n  bundles50,\n  looseNotes,\n  lastCounted,\n  notes,\n  "bundles100Count": coalesce(bundles100, bundles, 0),\n  "quantity": select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n),\n  "totalValue": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)\n}': CASH_NOTES_RESULT;
+    '*[_type == "tradingInvestment"] | order(currentValue desc) {\n  _id,\n  name,\n  platform,\n  assetType,\n  status,\n  purchaseDate,\n  investedAmount,\n  currentValue,\n  notes,\n  "gainLoss": currentValue - investedAmount\n}': TRADING_INVESTMENTS_RESULT;
+    '*[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {\n  _id,\n  "itemName": coalesce(itemName, "Gold item"),\n  "goldType": coalesce(goldType, "ornament"),\n  category,\n  "weightGrams": coalesce(weightGrams, 0),\n  "purity": coalesce(purity, "24k"),\n  purchaseDate,\n  "purchasePrice": coalesce(purchasePrice, 0),\n  makingCharges,\n  valueOverride,\n  seller,\n  owner,\n  location,\n  huid,\n  notes,\n  "invoices": coalesce(invoices[defined(file.asset)]{\n    "key": _key,\n    "name": coalesce(name, "Invoice"),\n    "contentType": coalesce(contentType, "application/octet-stream"),\n    "size": coalesce(size, 0),\n    uploadedAt\n  }, [])\n}': GOLD_WEALTH_RESULT;
+    '*[_type == "goldSettings"][0]{\n  ratePer10g,\n  rateDate,\n  tolaStandard\n}': GOLD_SETTINGS_RESULT;
+    '*[_type == "note"] | order(_createdAt desc) {\n  _id,\n  _createdAt,\n  _updatedAt,\n  "title": coalesce(title, "Untitled note"),\n  details,\n  amount,\n  "isDone": coalesce(isDone, false),\n  doneAt,\n  statusChangedAt,\n  contentEditedAt\n}': NOTES_RESULT;
+    '{\n  "transactions": *[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {\n    ...,\n    _id,\n    borrower->{\n        _id,\n        name,\n    },\n    sender->{\n        _id,\n        name,\n    },\n    receiver->{\n        _id,\n        name,\n    },\n},\n  "totals": {\n  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),\n  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),\n  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  )\n},\n  "portfolio": {\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  ),\n  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)}.v),\n  "notesCount": count(*[_type == "cashNotes"]),\n  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),\n  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),\n  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),\n  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),\n  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])\n},\n  "cashNotes": *[_type == "cashNotes"] | order(denomination desc) {\n  _id,\n  denomination,\n  bundles100,\n  bundles50,\n  looseNotes,\n  lastCounted,\n  notes,\n  "bundles100Count": coalesce(bundles100, bundles, 0),\n  "quantity": select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n),\n  "totalValue": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)\n},\n  "gold": *[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {\n  _id,\n  "itemName": coalesce(itemName, "Gold item"),\n  "goldType": coalesce(goldType, "ornament"),\n  category,\n  "weightGrams": coalesce(weightGrams, 0),\n  "purity": coalesce(purity, "24k"),\n  purchaseDate,\n  "purchasePrice": coalesce(purchasePrice, 0),\n  makingCharges,\n  valueOverride,\n  seller,\n  owner,\n  location,\n  huid,\n  notes,\n  "invoices": coalesce(invoices[defined(file.asset)]{\n    "key": _key,\n    "name": coalesce(name, "Invoice"),\n    "contentType": coalesce(contentType, "application/octet-stream"),\n    "size": coalesce(size, 0),\n    uploadedAt\n  }, [])\n},\n  "goldSettings": *[_type == "goldSettings"][0]{\n  ratePer10g,\n  rateDate,\n  tolaStandard\n},\n  "notes": *[_type == "note"] | order(_createdAt desc) {\n  _id,\n  _createdAt,\n  _updatedAt,\n  "title": coalesce(title, "Untitled note"),\n  details,\n  amount,\n  "isDone": coalesce(isDone, false),\n  doneAt,\n  statusChangedAt,\n  contentEditedAt\n}\n}': HOME_PAGE_RESULT;
+    '{\n  "transactions": *[_type == "transactions" && ($type == "all" || transactionType == $type)] | order(transactionDate desc) {\n    ...,\n    _id,\n    borrower->{\n        _id,\n        name,\n    },\n    sender->{\n        _id,\n        name,\n    },\n    receiver->{\n        _id,\n        name,\n    },\n},\n  "totals": {\n  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),\n  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),\n  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  )\n}\n}': ROKDA_PAGE_RESULT;
+    '{\n  "cashNotes": *[_type == "cashNotes"] | order(denomination desc) {\n  _id,\n  denomination,\n  bundles100,\n  bundles50,\n  looseNotes,\n  lastCounted,\n  notes,\n  "bundles100Count": coalesce(bundles100, bundles, 0),\n  "quantity": select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n),\n  "totalValue": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)\n},\n  "portfolio": {\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  ),\n  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)}.v),\n  "notesCount": count(*[_type == "cashNotes"]),\n  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),\n  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),\n  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),\n  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),\n  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])\n}\n}': NEW_NOTES_PAGE_RESULT;
+    '{\n  "holdings": *[_type == "tradingInvestment"] | order(currentValue desc) {\n  _id,\n  name,\n  platform,\n  assetType,\n  status,\n  purchaseDate,\n  investedAmount,\n  currentValue,\n  notes,\n  "gainLoss": currentValue - investedAmount\n},\n  "portfolio": {\n  "cash": (\n    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)\n    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)\n  ),\n  "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * select(\n  defined(bundles100) || defined(bundles50) || defined(bundles) || defined(looseNotes) =>\n    coalesce(bundles100, bundles, 0) * 100 + coalesce(bundles50, 0) * 50 + coalesce(looseNotes, 0),\n  coalesce(quantity, 0)\n)}.v),\n  "notesCount": count(*[_type == "cashNotes"]),\n  "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),\n  "notesBundles50": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles50, 0)}.n),\n  "tradingValue": math::sum(*[_type == "tradingInvestment" && status == "active"].currentValue),\n  "tradingInvested": math::sum(*[_type == "tradingInvestment" && status == "active"].investedAmount),\n  "tradingCount": count(*[_type == "tradingInvestment" && status == "active"])\n}\n}': TRADING_PAGE_RESULT;
+    '{\n  "gold": *[_type == "goldWealth"] | order(purchaseDate desc, _createdAt desc) {\n  _id,\n  "itemName": coalesce(itemName, "Gold item"),\n  "goldType": coalesce(goldType, "ornament"),\n  category,\n  "weightGrams": coalesce(weightGrams, 0),\n  "purity": coalesce(purity, "24k"),\n  purchaseDate,\n  "purchasePrice": coalesce(purchasePrice, 0),\n  makingCharges,\n  valueOverride,\n  seller,\n  owner,\n  location,\n  huid,\n  notes,\n  "invoices": coalesce(invoices[defined(file.asset)]{\n    "key": _key,\n    "name": coalesce(name, "Invoice"),\n    "contentType": coalesce(contentType, "application/octet-stream"),\n    "size": coalesce(size, 0),\n    uploadedAt\n  }, [])\n},\n  "goldSettings": *[_type == "goldSettings"][0]{\n  ratePer10g,\n  rateDate,\n  tolaStandard\n}\n}': GOLD_PAGE_RESULT;
   }
+}
+// Lets @sanity/client releases that predate the global registry read it too
+declare module "@sanity/client" {
+  interface SanityQueries extends globalThis.SanityQueries {}
 }

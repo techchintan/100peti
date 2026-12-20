@@ -1,9 +1,25 @@
 export function formatInr(amount?: number | null) {
-  return (amount ?? 0).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  });
+  return (amount ?? 0)
+    .toLocaleString("en-IN", {style: "currency", currency: "INR", maximumFractionDigits: 0})
+    .replace("-", "−");
+}
+
+/** ₹4.85 L, ₹1.72 Cr. For chart axes and tight spaces. */
+export function formatInrCompact(amount: number) {
+  const sign = amount < 0 ? "−" : "";
+  const value = Math.abs(amount);
+  const trim = (n: number) => n.toLocaleString("en-IN", {maximumFractionDigits: n < 10 ? 2 : 1});
+
+  if (value >= 1e7) return `${sign}₹${trim(value / 1e7)} Cr`;
+  if (value >= 1e5) return `${sign}₹${trim(value / 1e5)} L`;
+  if (value >= 1e3) return `${sign}₹${trim(value / 1e3)}K`;
+  return `${sign}₹${trim(value)}`;
+}
+
+/** Signed amount with a real minus sign: +₹85,450 or −₹12,000. */
+export function formatInrSigned(amount: number) {
+  const sign = amount > 0 ? "+" : amount < 0 ? "−" : "";
+  return `${sign}${formatInr(Math.abs(amount))}`;
 }
 
 export function formatDate(date?: string | null) {
@@ -16,6 +32,23 @@ export function formatDate(date?: string | null) {
 }
 
 export function formatPercent(value: number) {
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(1)}%`;
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return `${sign}${Math.abs(value).toFixed(1)}%`;
+}
+
+/** Share of income kept, or null when there was no income to keep. */
+export function formatSaved(income: number, savingsRate: number) {
+  if (income <= 0) return null;
+  return savingsRate < 0
+    ? `${Math.abs(savingsRate).toFixed(1)}% overspent`
+    : `${savingsRate.toFixed(1)}% saved`;
+}
+
+export function formatNumber(value: number, maximumFractionDigits = 0) {
+  return value.toLocaleString("en-IN", {maximumFractionDigits});
+}
+
+/** Today's calendar date in India, as YYYY-MM-DD, wherever the server runs. */
+export function todayInIndia() {
+  return new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
 }

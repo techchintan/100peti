@@ -51,7 +51,7 @@ export function ComputedQuantityInput() {
   const totalValue = denom * total;
 
   return (
-    <Stack space={3} padding={3}>
+    <Stack gap={3} padding={3}>
       <Text size={2} weight="semibold">
         {total.toLocaleString("en-IN")} notes
       </Text>

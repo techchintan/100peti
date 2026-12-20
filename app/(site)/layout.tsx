@@ -1,58 +1,50 @@
-import type {Metadata} from "next";
-import {EB_Garamond, Poppins} from "next/font/google";
-import "../globals.css";
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import {Settings as SettingsType} from "@/sanity.types";
-import {sanityFetch, SanityLive} from "@/sanity/lib/live";
-import {SETTINGS} from "@/sanity/queries";
+import type {Metadata, Viewport} from "next";
+import {cookies} from "next/headers";
+
+import {AppShell} from "@/components/app-shell";
+import {RefreshOnFocus} from "@/components/refresh-on-focus";
+import {ThemeProvider} from "@/components/theme-provider";
 import {Toaster} from "@/components/ui/sonner";
+import {requireSession} from "@/lib/auth";
+import {PRIVATE_COOKIE} from "@/lib/preferences";
+import type {Settings as SettingsType} from "@/sanity.types";
+import {fetchCached} from "@/sanity/lib/fetch";
+import {SETTINGS} from "@/sanity/queries";
 
-const ebGaramond = EB_Garamond({
-  variable: "--font-ebg",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
+import "../globals.css";
 
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
+export const metadata: Metadata = {
+  title: {default: "100 Peti", template: "%s | 100 Peti"},
+  description: "Private family finance: cash, notes, investments and gold.",
+  robots: {index: false, follow: false},
+};
 
-export async function generateMetadata(): Promise<Metadata> {
-  const {data: settings} = await sanityFetch<SettingsType>({query: SETTINGS});
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    {media: "(prefers-color-scheme: light)", color: "#ffffff"},
+    {media: "(prefers-color-scheme: dark)", color: "#15211d"},
+  ],
+};
 
-  return {
-    title: {
-      default: `${settings?.brand?.name || "Sudani Family"} Finance`,
-      template: `%s · ${settings?.brand?.name || "Sudani Family"}`,
-    },
-    description: "Private family wealth dashboard for cash, notes, trading, and gold.",
-  };
-}
-
-export default async function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const {data: settings} = await sanityFetch<SettingsType>({query: SETTINGS});
+export default async function RootLayout({children}: Readonly<{children: React.ReactNode}>) {
+  await requireSession();
+  const [settings, cookieStore] = await Promise.all([
+    fetchCached<SettingsType | null>(SETTINGS),
+    cookies(),
+  ]);
+  const hidden = cookieStore.get(PRIVATE_COOKIE)?.value === "on";
 
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className={`${ebGaramond.variable} ${poppins.variable} bg-zinc-50 antialiased`}>
-        <div className="container min-h-screen">
-          <Header {...settings} />
-          <main>{children}</main>
-          <Toaster />
-        </div>
-        <Footer {...settings} />
-        <SanityLive />
+    <html lang="en-IN" data-private={hidden ? "on" : "off"} suppressHydrationWarning>
+      <body>
+        <ThemeProvider>
+          <AppShell brandName={settings?.brand?.name || "Sudani Family"} initialPrivate={hidden}>
+            {children}
+          </AppShell>
+          <Toaster position="top-center" />
+        </ThemeProvider>
+        <RefreshOnFocus />
       </body>
     </html>
   );

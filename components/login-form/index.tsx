@@ -1,110 +1,81 @@
 "use client";
 
-import {IndianRupee} from "lucide-react";
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import {useRouter} from "next/navigation";
 
-import {Alert, AlertDescription} from "@/components/ui/alert";
 import {Button} from "@/components/ui/button";
-import {Card, CardContent} from "@/components/ui/card";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
 
 export function LoginForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    setEmail("");
-    setPassword("");
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
     setError("");
 
     try {
       const response = await fetch("/api/login", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({email, password}),
+        body: JSON.stringify({email: form.get("email"), password: form.get("password")}),
       });
 
       if (response.ok) {
         router.push("/");
         router.refresh();
-      } else {
-        setError("Invalid email or password");
+        return;
       }
+      setError(
+        response.status === 401
+          ? "That email and password don't match."
+          : "The server couldn't sign you in. Try again.",
+      );
     } catch {
-      setError("Login failed. Please try again.");
-    } finally {
-      setIsLoading(false);
+      setError("Couldn't reach the server. Check your connection and try again.");
     }
-  };
+    setBusy(false);
+  }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border py-0 shadow-lg">
-      <CardContent className="grid p-0 md:grid-cols-5">
-        <div className="relative hidden bg-linear-to-br from-zinc-900 via-zinc-800 to-emerald-900 p-8 text-white md:col-span-2 md:flex md:flex-col md:justify-between">
-          <div>
-            <IndianRupee className="size-10 opacity-90" />
-            <h2 className="mt-6 font-serif text-2xl font-semibold">Sudani Finance</h2>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-300">
-              Private access to family wealth — cash, notes, trading, and gold.
-            </p>
-          </div>
-          <p className="text-xs text-zinc-400">Authorized members only</p>
+    <form onSubmit={handleSubmit}>
+      <h1 className="figure-wide text-center text-3xl font-semibold">100 Peti</h1>
+      <p className="text-muted-foreground text-center">Family finance, locked to the family.</p>
+
+      <div className="mt-7 space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            className="h-11"
+          />
         </div>
-
-        <form className="p-6 md:col-span-3 md:p-8" onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-6">
-            <div className="space-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-              <p className="text-muted-foreground text-sm">Enter your credentials to continue</p>
-            </div>
-
-            {error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            ) : null}
-
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Signing in…" : "Sign in"}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            className="h-11"
+          />
+        </div>
+        <p role="alert" className="text-destructive text-sm font-medium empty:hidden">
+          {error}
+        </p>
+        <Button type="submit" className="h-11 w-full text-base" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
+        </Button>
+      </div>
+    </form>
   );
 }

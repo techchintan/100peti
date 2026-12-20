@@ -1,6 +1,13 @@
 import {Gem} from "lucide-react";
-import {defineField, defineType} from "sanity";
+import {defineArrayMember, defineField, defineType} from "sanity";
 
+import {
+  categoryLabel,
+  GOLD_CATEGORIES,
+  GOLD_PURITIES,
+  GOLD_TYPES,
+  type GoldType,
+} from "@/lib/finance/gold";
 import {sanityIcon} from "@/sanity/studio/icons";
 
 export const goldWealth = defineType({
@@ -11,12 +18,18 @@ export const goldWealth = defineType({
   groups: [
     {name: "details", title: "Details", default: true},
     {name: "values", title: "Values"},
+    {name: "invoices", title: "Invoices"},
   ],
   orderings: [
     {
-      title: "Current value (high to low)",
-      name: "valueDesc",
-      by: [{field: "currentValue", direction: "desc"}],
+      title: "Purchase date (newest first)",
+      name: "purchaseDateDesc",
+      by: [{field: "purchaseDate", direction: "desc"}],
+    },
+    {
+      title: "Weight (high to low)",
+      name: "weightDesc",
+      by: [{field: "weightGrams", direction: "desc"}],
     },
   ],
   fields: [
@@ -28,10 +41,35 @@ export const goldWealth = defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
+      name: "goldType",
+      title: "Type",
+      group: "details",
+      type: "string",
+      initialValue: "ornament",
+      validation: (Rule) => Rule.required(),
+      options: {
+        layout: "radio",
+        direction: "horizontal",
+        list: GOLD_TYPES.map(({label, value}) => ({title: label, value})),
+      },
+    }),
+    defineField({
+      name: "category",
+      title: "What it is",
+      group: "details",
+      type: "string",
+      options: {
+        list: Object.values(GOLD_CATEGORIES)
+          .flat()
+          .map(({label, value}) => ({title: label, value})),
+      },
+    }),
+    defineField({
       name: "weightGrams",
       title: "Weight (grams)",
       group: "details",
       type: "number",
+      description: "Net gold weight, without stones. The website shows it in tola too.",
       validation: (Rule) => Rule.required().positive(),
     }),
     defineField({
@@ -39,41 +77,34 @@ export const goldWealth = defineType({
       title: "Purity",
       group: "details",
       type: "string",
+      initialValue: "22k",
+      validation: (Rule) => Rule.required(),
       options: {
-        list: [
-          {title: "24K", value: "24k"},
-          {title: "22K", value: "22k"},
-          {title: "18K", value: "18k"},
-          {title: "Other", value: "other"},
-        ],
+        list: GOLD_PURITIES.map(({label, hallmark, value}) => ({
+          title: `${label} (${hallmark})`,
+          value,
+        })),
       },
     }),
     defineField({
+      name: "huid",
+      title: "HUID",
+      group: "details",
+      type: "string",
+      description: "The 6-character hallmark ID stamped on the piece.",
+    }),
+    defineField({
+      name: "owner",
+      title: "Belongs to",
+      group: "details",
+      type: "string",
+    }),
+    defineField({
       name: "location",
-      title: "Location",
+      title: "Kept at",
       group: "details",
       type: "string",
       description: "e.g. Home locker, Bank locker",
-    }),
-    defineField({
-      name: "purchaseDate",
-      title: "Purchase Date",
-      group: "details",
-      type: "date",
-    }),
-    defineField({
-      name: "purchasePrice",
-      title: "Purchase Price (INR)",
-      group: "values",
-      type: "number",
-      validation: (Rule) => Rule.required().min(0).precision(0),
-    }),
-    defineField({
-      name: "currentValue",
-      title: "Current Value (INR)",
-      group: "values",
-      type: "number",
-      validation: (Rule) => Rule.required().min(0).precision(0),
     }),
     defineField({
       name: "notes",
@@ -82,23 +113,85 @@ export const goldWealth = defineType({
       type: "text",
       rows: 3,
     }),
+    defineField({
+      name: "purchaseDate",
+      title: "Purchase Date",
+      group: "values",
+      type: "date",
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: "seller",
+      title: "Bought from",
+      group: "values",
+      type: "string",
+    }),
+    defineField({
+      name: "purchasePrice",
+      title: "Price Paid (INR)",
+      group: "values",
+      type: "number",
+      description: "Full amount, with making charges and GST. Use 0 for a gift.",
+      validation: (Rule) => Rule.required().min(0).precision(0),
+    }),
+    defineField({
+      name: "makingCharges",
+      title: "Making Charges (INR)",
+      group: "values",
+      type: "number",
+      description: "The part of the price that was making charges.",
+      validation: (Rule) => Rule.min(0).precision(0),
+    }),
+    defineField({
+      name: "valueOverride",
+      title: "Value Today (INR)",
+      group: "values",
+      type: "number",
+      description: "Leave empty to work it out from the gold rate.",
+      validation: (Rule) => Rule.min(0).precision(0),
+    }),
+    defineField({
+      name: "invoices",
+      title: "Invoices",
+      group: "invoices",
+      type: "array",
+      readOnly: true,
+      description:
+        "Add and open invoices on the website. Files are encrypted before they get here.",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "goldInvoice",
+          fields: [
+            defineField({name: "name", title: "File name", type: "string"}),
+            defineField({name: "contentType", title: "File type", type: "string"}),
+            defineField({name: "size", title: "Size (bytes)", type: "number"}),
+            defineField({name: "uploadedAt", title: "Uploaded", type: "datetime"}),
+            defineField({name: "file", title: "Encrypted file", type: "file", hidden: true}),
+            defineField({name: "fileKey", title: "File key", type: "string", hidden: true}),
+          ],
+          preview: {select: {title: "name", subtitle: "contentType"}},
+        }),
+      ],
+    }),
   ],
   preview: {
     select: {
       itemName: "itemName",
+      goldType: "goldType",
+      category: "category",
       weightGrams: "weightGrams",
       purity: "purity",
-      currentValue: "currentValue",
     },
-    prepare: ({itemName, weightGrams, purity, currentValue}) => ({
+    prepare: ({itemName, goldType, category, weightGrams, purity}) => ({
       title: itemName || "Gold item",
       subtitle: [
-        weightGrams ? `${weightGrams}g` : null,
+        categoryLabel((goldType ?? "ornament") as GoldType, category),
+        weightGrams ? `${weightGrams} g` : null,
         purity?.toUpperCase(),
-        currentValue ? `₹${currentValue}` : null,
       ]
         .filter(Boolean)
-        .join(" · "),
+        .join(", "),
       media: sanityIcon(Gem),
     }),
   },

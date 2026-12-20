@@ -8,8 +8,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  ComposedChart,
-  Line,
+  ReferenceLine,
   XAxis,
   YAxis,
 } from "recharts";
@@ -21,7 +20,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -29,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {formatInr, formatPercent} from "@/lib/format";
+import {formatInr, formatInrCompact, formatInrSigned, formatSaved} from "@/lib/format";
 import {
   aggregateCashFlowTotals,
   buildDiwaliYearCashFlow,
@@ -41,13 +39,15 @@ import {
   buildFyEndBalanceTrend,
   buildNetChangePeriods,
   buildRunningBalance,
+  computeCashBalanceFromTransactions,
   filterTransactionsBeforeDate,
   getDiwaliYearOptions,
   getFinancialYearOptions,
   savingsRateFromTotals,
-  computeCashBalanceFromTransactions,
   type CashFlowPeriod,
   type CashFlowTransaction,
+  type NetChangePeriod,
+  type RunningBalancePoint,
   type WaterfallBar,
 } from "@/lib/finance/chart-data";
 import {cashFlowChartConfig} from "@/lib/finance/chart-theme";
@@ -58,86 +58,89 @@ import {
 } from "@/lib/finance/diwali-year";
 import {formatFinancialYearLabel, getFinancialYearStartDate} from "@/lib/finance/financial-year";
 import type {DashboardTotals} from "@/lib/finance/types";
+import {cn} from "@/lib/utils";
 
-import {EmptyChart, PeriodToggle} from "./chart-shell";
+import {EmptyChart, SegmentedControl} from "./chart-shell";
+import {Amount} from "./page-shell";
 
-const cashFlowConfig = cashFlowChartConfig;
-
-type ChartView = "flow" | "net" | "balance" | "waterfall";
+type ChartView = "flow" | "net" | "balance" | "bridge" | "table";
 type PeriodBasis = "fy" | "diwali";
-type PeriodScope = "all" | string;
 
-function CashFlowGroupedChart({data, dense}: {data: CashFlowPeriod[]; dense?: boolean}) {
+const chartClass = "aspect-auto h-[300px] w-full sm:h-[340px]";
+const margin = {top: 8, right: 8, bottom: 0, left: 0};
+
+/** Shared axes, as plain objects because Recharts only recognises its own components. */
+const xAxis = {
+  dataKey: "label",
+  tickLine: false,
+  axisLine: false,
+  tickMargin: 10,
+  fontSize: 13,
+  minTickGap: 12,
+} as const;
+
+const yAxis = {
+  tickLine: false,
+  axisLine: false,
+  fontSize: 13,
+  width: 68,
+  tickFormatter: (value: number) => formatInrCompact(value),
+} as const;
+
+const savedLabel = (period: NetChangePeriod) =>
+  formatSaved(period.income, period.savingsRate) ?? "No income";
+
+const cursor = {fill: "var(--secondary)", opacity: 0.6};
+
+function CashFlowChart({data}: {data: CashFlowPeriod[]}) {
+  const hasLent = data.some((period) => period.lentMoney > 0);
   return (
-    <ChartContainer
-      config={cashFlowConfig}
-      className="aspect-video min-h-[280px] w-full max-w-none"
-    >
-      <BarChart accessibilityLayer data={data}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis
-          dataKey="label"
-          tickLine={false}
-          tickMargin={10}
-          axisLine={false}
-          fontSize={12}
-          interval={dense && data.length > 8 ? "preserveStartEnd" : 0}
-          angle={dense && data.length > 8 ? -35 : 0}
-          textAnchor={dense && data.length > 8 ? "end" : "middle"}
-          height={dense && data.length > 8 ? 56 : 30}
-        />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          fontSize={12}
-          tickFormatter={(v) => formatInr(v)}
-        />
-        <ChartTooltip content={<ChartTooltipContent />} />
-        <ChartLegend content={<ChartLegendContent />} />
-        <Bar dataKey="income" fill="var(--color-income)" radius={4} />
-        <Bar dataKey="expense" fill="var(--color-expense)" radius={4} />
-        <Bar dataKey="lentMoney" fill="var(--color-lentMoney)" radius={4} />
+    <ChartContainer config={cashFlowChartConfig} className={chartClass}>
+      <BarChart accessibilityLayer data={data} margin={margin} barGap={2}>
+        <CartesianGrid vertical={false} />
+        <XAxis {...xAxis} />
+        <YAxis {...yAxis} />
+        <ChartTooltip cursor={cursor} content={<ChartTooltipContent className="min-w-44" />} />
+        <ChartLegend content={<ChartLegendContent className="text-sm" />} />
+        <Bar dataKey="income" fill="var(--color-income)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+        <Bar dataKey="expense" fill="var(--color-expense)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+        {hasLent ? (
+          <Bar
+            dataKey="lentMoney"
+            fill="var(--color-lentMoney)"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={24}
+          />
+        ) : null}
       </BarChart>
     </ChartContainer>
   );
 }
 
-function NetChangeComboChart({data}: {data: ReturnType<typeof buildNetChangePeriods>}) {
+function NetChart({data}: {data: NetChangePeriod[]}) {
   return (
-    <ChartContainer
-      config={cashFlowConfig}
-      className="aspect-video min-h-[280px] w-full max-w-none"
-    >
-      <ComposedChart accessibilityLayer data={data}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-        <YAxis
-          yAxisId="left"
-          tickLine={false}
-          axisLine={false}
-          fontSize={12}
-          tickFormatter={(v) => formatInr(v)}
-        />
-        <YAxis
-          yAxisId="right"
-          orientation="right"
-          tickLine={false}
-          axisLine={false}
-          fontSize={12}
-          tickFormatter={(v) => `${v}%`}
-        />
+    <ChartContainer config={cashFlowChartConfig} className={chartClass}>
+      <BarChart accessibilityLayer data={data} margin={margin}>
+        <CartesianGrid vertical={false} />
+        <XAxis {...xAxis} />
+        <YAxis {...yAxis} />
+        <ReferenceLine y={0} stroke="var(--input)" />
         <ChartTooltip
+          cursor={cursor}
           content={
             <ChartTooltipContent
-              formatter={(value, name) => {
-                if (name === "savingsRate") return formatPercent(Number(value));
-                return formatInr(Number(value));
-              }}
+              formatter={(value, _name, item) => (
+                <div className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                  <span className="text-muted-foreground">Net cash</span>
+                  <span className="text-right font-medium">{formatInrSigned(Number(value))}</span>
+                  <span className="text-muted-foreground">Income kept</span>
+                  <span className="text-right font-medium">{savedLabel(item.payload)}</span>
+                </div>
+              )}
             />
           }
         />
-        <ChartLegend content={<ChartLegendContent />} />
-        <Bar yAxisId="left" dataKey="netCash" radius={4}>
+        <Bar dataKey="netCash" radius={4} maxBarSize={36}>
           {data.map((entry) => (
             <Cell
               key={entry.sortKey}
@@ -145,99 +148,75 @@ function NetChangeComboChart({data}: {data: ReturnType<typeof buildNetChangePeri
             />
           ))}
         </Bar>
-        <Line
-          yAxisId="right"
-          type="monotone"
-          dataKey="savingsRate"
-          stroke="var(--color-savingsRate)"
-          strokeWidth={2}
-          dot={{r: 3}}
-        />
-      </ComposedChart>
+      </BarChart>
     </ChartContainer>
   );
 }
 
-function RunningBalanceChart({data}: {data: ReturnType<typeof buildRunningBalance>}) {
+function BalanceChart({data}: {data: RunningBalancePoint[]}) {
   return (
-    <ChartContainer
-      config={cashFlowConfig}
-      className="aspect-video min-h-[260px] w-full max-w-none"
-    >
-      <AreaChart accessibilityLayer data={data}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          fontSize={12}
-          tickFormatter={(v) => formatInr(v)}
-        />
-        <ChartTooltip
-          content={
-            <ChartTooltipContent
-              formatter={(value, name) => {
-                if (name === "balance") return formatInr(Number(value));
-                return formatInr(Number(value));
-              }}
-            />
-          }
-        />
+    <ChartContainer config={cashFlowChartConfig} className={chartClass}>
+      <AreaChart accessibilityLayer data={data} margin={margin}>
+        <CartesianGrid vertical={false} />
+        <XAxis {...xAxis} />
+        <YAxis {...yAxis} />
+        <ChartTooltip content={<ChartTooltipContent className="min-w-40" />} />
         <Area
-          type="monotone"
+          type="linear"
           dataKey="balance"
           stroke="var(--color-balance)"
           fill="var(--color-balance)"
-          fillOpacity={0.15}
+          fillOpacity={0.12}
           strokeWidth={2}
+          dot={data.length === 1 ? {r: 4} : false}
+          activeDot={{r: 5}}
         />
       </AreaChart>
     </ChartContainer>
   );
 }
 
-function waterfallColor(kind: WaterfallBar["kind"]) {
-  if (kind === "start" || kind === "end") return "hsl(215 16% 47%)";
-  if (kind === "positive") return "hsl(142 71% 45%)";
-  return "hsl(0 84% 60%)";
-}
+const bridgeColors: Record<WaterfallBar["kind"], string> = {
+  start: "var(--chart-neutral)",
+  end: "var(--chart-neutral)",
+  positive: "var(--chart-income)",
+  negative: "var(--chart-expense)",
+};
 
-function WaterfallChart({data}: {data: WaterfallBar[]}) {
+function BridgeChart({data}: {data: WaterfallBar[]}) {
   return (
-    <ChartContainer
-      config={cashFlowConfig}
-      className="aspect-video min-h-[280px] w-full max-w-none"
-    >
-      <BarChart accessibilityLayer data={data}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          fontSize={12}
-          tickFormatter={(v) => formatInr(v)}
-        />
+    <ChartContainer config={cashFlowChartConfig} className={chartClass}>
+      <BarChart accessibilityLayer data={data} margin={margin}>
+        <CartesianGrid vertical={false} />
+        <XAxis {...xAxis} interval={0} />
+        <YAxis {...yAxis} />
         <ChartTooltip
+          cursor={cursor}
           content={
             <ChartTooltipContent
-              formatter={(value, _name, item) => {
-                const row = item.payload as WaterfallBar;
+              hideLabel
+              formatter={(value, name, item) => {
+                if (name === "base") return null;
+                const bar = item.payload as WaterfallBar;
                 return (
-                  <div className="space-y-1 text-right">
-                    <div className="font-mono font-medium">{formatInr(Number(value))}</div>
-                    <div className="text-muted-foreground text-[10px]">
-                      Total {formatInr(row.total)}
-                    </div>
+                  <div className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                    <span className="text-muted-foreground">{bar.label}</span>
+                    <span className="text-right font-medium">{formatInr(Number(value))}</span>
+                    <span className="text-muted-foreground">Balance after</span>
+                    <span className="text-right font-medium">{formatInr(bar.total)}</span>
                   </div>
                 );
               }}
             />
           }
         />
-        <Bar dataKey="base" stackId="waterfall" fill="transparent" />
-        <Bar dataKey="amount" stackId="waterfall" radius={4}>
+        <Bar dataKey="base" stackId="bridge" fill="transparent" />
+        <Bar dataKey="amount" stackId="bridge" radius={4} maxBarSize={64}>
           {data.map((entry) => (
-            <Cell key={entry.key} fill={waterfallColor(entry.kind)} />
+            <Cell
+              key={entry.key}
+              fill={entry.key === "lent" ? "var(--chart-lent)" : bridgeColors[entry.kind]}
+            />
           ))}
         </Bar>
       </BarChart>
@@ -245,18 +224,59 @@ function WaterfallChart({data}: {data: WaterfallBar[]}) {
   );
 }
 
+function FlowTable({
+  data,
+  balances,
+  periodHeading,
+}: {
+  data: NetChangePeriod[];
+  balances: RunningBalancePoint[];
+  periodHeading: string;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-right tabular-nums">
+        <thead className="text-muted-foreground text-sm">
+          <tr className="border-b [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
+            <th className="text-left">{periodHeading}</th>
+            <th>Income</th>
+            <th>Expense</th>
+            <th>Lent</th>
+            <th>Net</th>
+            <th>Income kept</th>
+            <th>Balance</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {data.map((row, index) => (
+            <tr key={row.sortKey} className="[&>td]:px-3 [&>td]:py-2.5">
+              <td className="text-left font-medium">{row.label}</td>
+              <td className="amt">{formatInr(row.income)}</td>
+              <td className="amt">{formatInr(row.expense)}</td>
+              <td className="amt">{formatInr(row.lentMoney)}</td>
+              <td className={cn("amt font-medium", row.netCash < 0 ? "text-out" : "text-in")}>
+                {formatInrSigned(row.netCash)}
+              </td>
+              <td className="whitespace-nowrap">{savedLabel(row)}</td>
+              <td className="amt">{formatInr(balances[index]?.balance)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function CashFlowCharts({
   transactions,
   totals,
-  defaultFinancialYear,
 }: {
   transactions: CashFlowTransaction[];
   totals: DashboardTotals;
-  defaultFinancialYear: string;
 }) {
   const [basis, setBasis] = useState<PeriodBasis>("fy");
-  const [scope, setScope] = useState<PeriodScope>(defaultFinancialYear);
-  const [chartView, setChartView] = useState<ChartView>("flow");
+  const [scope, setScope] = useState<string>("all");
+  const [view, setView] = useState<ChartView>("flow");
 
   const yearOptions = useMemo(
     () =>
@@ -264,7 +284,7 @@ export function CashFlowCharts({
     [basis, transactions],
   );
 
-  const periodData = useMemo(() => {
+  const periods = useMemo(() => {
     if (basis === "fy") {
       return scope === "all"
         ? buildFinancialYearCashFlow(transactions)
@@ -275,172 +295,136 @@ export function CashFlowCharts({
       : buildDiwaliYearMonthlyCashFlow(transactions, scope);
   }, [basis, scope, transactions]);
 
-  const periodTotals = useMemo(() => aggregateCashFlowTotals(periodData), [periodData]);
-  const savingsRate = savingsRateFromTotals(periodTotals);
+  const netPeriods = useMemo(() => buildNetChangePeriods(periods), [periods]);
+  const periodTotals = useMemo(() => aggregateCashFlowTotals(periods), [periods]);
 
-  const netChangeData = useMemo(() => buildNetChangePeriods(periodData), [periodData]);
-
-  const balanceData = useMemo(() => {
-    if (scope === "all") return buildFyEndBalanceTrend(periodData);
+  const balances = useMemo(() => {
+    if (scope === "all") return buildFyEndBalanceTrend(periods);
     const startDate =
       basis === "fy" ? getFinancialYearStartDate(scope) : getDiwaliYearStartDate(scope);
     const opening = startDate
       ? computeCashBalanceFromTransactions(filterTransactionsBeforeDate(transactions, startDate))
       : 0;
-    return buildRunningBalance(periodData, opening);
-  }, [basis, periodData, scope, transactions]);
+    return buildRunningBalance(periods, opening);
+  }, [basis, periods, scope, transactions]);
 
-  const waterfallData = useMemo(() => {
+  const bridge = useMemo(() => {
     if (scope === "all") return [];
     return basis === "fy"
       ? buildFinancialYearWaterfall(transactions, scope)
       : buildDiwaliYearWaterfall(transactions, scope);
   }, [basis, scope, transactions]);
 
-  const periodLabel =
+  const description =
     scope === "all"
-      ? null
+      ? basis === "fy"
+        ? "Every financial year, April to March."
+        : "Diwali to Diwali, the way the khatavahi is kept for Chopda Pujan."
       : basis === "fy"
-        ? formatFinancialYearLabel(scope)
-        : formatDiwaliYearLabel(scope);
+        ? `${formatFinancialYearLabel(scope)}, month by month.`
+        : `${formatDiwaliYearLabel(scope)}, ${describeDiwaliYearWindow(scope)}.`;
 
-  const periodDescription =
-    basis === "fy"
-      ? scope === "all"
-        ? "Indian financial year view (Apr–Mar). Compare income, expense, and lent money across years."
-        : `${periodLabel} month-by-month drill-down (Apr–Mar).`
-      : scope === "all"
-        ? "Diwali to Diwali, the way the khatavahi is kept for Chopda Pujan. Compare income, expense, and lent money across Diwali years."
-        : `${periodLabel} month-by-month, ${describeDiwaliYearWindow(scope)}.`;
-
-  const chartTabs: {value: ChartView; label: string}[] = [
-    {value: "flow", label: "Cash flow"},
-    {value: "net", label: "Net & savings"},
+  const views: {value: ChartView; label: string}[] = [
+    {value: "flow", label: "In and out"},
+    {value: "net", label: "Net"},
     {value: "balance", label: "Balance"},
-    {value: "waterfall", label: "Waterfall"},
+    // The bridge needs one opening and one closing balance, so it only exists for a single year.
+    ...(scope === "all" ? [] : [{value: "bridge" as const, label: "Opening to closing"}]),
+    {value: "table", label: "Table"},
+  ];
+
+  function changeScope(next: string) {
+    setScope(next);
+    if (next === "all" && view === "bridge") setView("flow");
+  }
+
+  const figures = [
+    {label: "Income", value: formatInr(periodTotals.income), tone: "text-in"},
+    {label: "Expense", value: formatInr(periodTotals.expense), tone: "text-out"},
+    {label: "Lent", value: formatInr(periodTotals.lentMoney), tone: "text-lent"},
+    {
+      label: "Net",
+      value: formatInrSigned(periodTotals.netCash),
+      tone: "",
+      hint: formatSaved(periodTotals.income, savingsRateFromTotals(periodTotals)),
+    },
+    {label: "Cash at home now", value: formatInr(totals.cash), tone: ""},
   ];
 
   return (
-    <Card className="overflow-hidden rounded-2xl border shadow-sm">
-      <CardHeader className="flex flex-col items-stretch space-y-0 border-b p-0 lg:flex-row">
-        <div className="flex flex-1 flex-col justify-center gap-3 px-6 py-5 lg:py-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="font-serif text-xl">Rokda Cash Flow</CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <PeriodToggle
-                value={basis}
-                onChange={(next) => {
-                  setBasis(next);
-                  setScope("all");
-                }}
-                options={[
-                  {value: "fy", label: "FY wise"},
-                  {value: "diwali", label: "Diwali wise"},
-                ]}
-              />
-              <Select value={scope} onValueChange={setScope}>
-                <SelectTrigger size="sm" className="min-w-40">
-                  <SelectValue placeholder={basis === "fy" ? "Financial year" : "Diwali year"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All time</SelectItem>
-                  {yearOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <PeriodToggle value={chartView} onChange={setChartView} options={chartTabs} />
-            </div>
+    <section className="panel">
+      <div className="flex flex-col gap-4 border-b px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold">Rokda cash flow</h2>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <SegmentedControl
+            label="Year type"
+            value={basis}
+            onChange={(next) => {
+              setBasis(next);
+              changeScope("all");
+            }}
+            options={[
+              {value: "fy", label: "Financial year"},
+              {value: "diwali", label: "Diwali year"},
+            ]}
+          />
+          <Select value={scope} onValueChange={changeScope}>
+            <SelectTrigger className="min-w-36" aria-label="Year">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All years</SelectItem>
+              {yearOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 px-5 pt-5 sm:grid-cols-3 lg:grid-cols-5">
+        {figures.map(({label, value, tone, hint}) => (
+          <div key={label}>
+            <dt className="text-muted-foreground text-sm">{label}</dt>
+            <dd>
+              <Amount className={cn("text-lg font-semibold", tone)}>{value}</Amount>
+              {hint ? <span className="text-muted-foreground block text-sm">{hint}</span> : null}
+            </dd>
           </div>
-          <CardDescription className="text-balance">{periodDescription}</CardDescription>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-5">
-          {[
-            {key: "income", label: "Income", tone: "text-emerald-600", value: periodTotals.income},
-            {key: "expense", label: "Expense", tone: "text-rose-600", value: periodTotals.expense},
-            {
-              key: "lentMoney",
-              label: "Lent",
-              tone: "text-amber-600",
-              value: periodTotals.lentMoney,
-            },
-            {key: "netCash", label: "Net", tone: "text-sky-600", value: periodTotals.netCash},
-            {key: "cash", label: "Cash at Home", tone: "text-violet-600", value: totals.cash},
-          ].map(({key, label, tone, value}, index) => (
-            <div
-              key={key}
-              className={`flex flex-col justify-center gap-1 border-t px-5 py-4 lg:border-t-0 lg:border-l lg:px-5 lg:py-6 ${
-                index % 2 === 1 ? "border-l" : ""
-              }`}
-            >
-              <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                {label}
-                {key === "cash" ? " (now)" : ""}
-              </span>
-              <span className={`text-lg leading-none font-semibold lg:text-xl ${tone}`}>
-                {formatInr(value)}
-              </span>
-              {key === "netCash" && (
-                <span className="text-muted-foreground text-[10px]">
-                  Save {formatPercent(savingsRate)}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6 px-2 py-6 sm:px-6">
-        {periodData.length === 0 ? (
-          <EmptyChart message="No transaction data for this period." />
+        ))}
+      </dl>
+
+      <div className="px-5 pt-5 pb-5">
+        {periods.length === 0 ? (
+          <EmptyChart message="No entries in this period." />
         ) : (
           <>
-            {chartView === "flow" && (
-              <div className="space-y-6">
-                <CashFlowGroupedChart data={periodData} dense={scope !== "all"} />
-              </div>
-            )}
-
-            {chartView === "net" && <NetChangeComboChart data={netChangeData} />}
-
-            {chartView === "balance" && (
-              <div className="space-y-3">
-                <p className="text-muted-foreground text-sm">
-                  {scope === "all"
-                    ? basis === "fy"
-                      ? "Cumulative net cash change at the end of each financial year."
-                      : "Cumulative net cash change at the end of each Diwali year."
-                    : basis === "fy"
-                      ? "Running cash balance through the financial year, starting from opening balance."
-                      : "Running cash balance through the Diwali year, starting from the opening balance on Diwali."}
-                </p>
-                <RunningBalanceChart data={balanceData} />
-              </div>
-            )}
-
-            {chartView === "waterfall" &&
-              (scope === "all" ? (
-                <EmptyChart
-                  message={
-                    basis === "fy"
-                      ? "Select a financial year to see the opening → income → expense → lent → closing bridge."
-                      : "Select a Diwali year to see the opening → income → expense → lent → closing bridge."
-                  }
-                />
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-muted-foreground text-sm">
-                    {basis === "fy"
-                      ? `Cash bridge for ${periodLabel} — how opening balance moves to closing.`
-                      : `Cash bridge for ${periodLabel} — how the balance on Diwali moves to closing before the next Diwali.`}
-                  </p>
-                  <WaterfallChart data={waterfallData} />
-                </div>
-              ))}
+            <SegmentedControl
+              label="Chart"
+              value={view}
+              onChange={setView}
+              options={views}
+              className="mb-5 w-fit"
+            />
+            {view === "flow" ? <CashFlowChart data={periods} /> : null}
+            {view === "net" ? <NetChart data={netPeriods} /> : null}
+            {view === "balance" ? <BalanceChart data={balances} /> : null}
+            {view === "bridge" ? <BridgeChart data={bridge} /> : null}
+            {view === "table" ? (
+              <FlowTable
+                data={netPeriods}
+                balances={balances}
+                periodHeading={scope === "all" ? "Year" : "Month"}
+              />
+            ) : null}
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

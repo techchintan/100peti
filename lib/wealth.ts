@@ -1,30 +1,4 @@
-export const wealthSections = [
-  {
-    label: "Overview",
-    href: "/",
-    description: "Net worth & cash flow dashboard",
-  },
-  {
-    label: "Rokda",
-    href: "/cash/rokda",
-    description: "Income, expense & lent money",
-  },
-  {
-    label: "New Notes",
-    href: "/cash/new-notes",
-    description: "New notes inventory",
-  },
-  {
-    label: "Trading",
-    href: "/trading-investment",
-    description: "Stocks, funds & investments",
-  },
-  {
-    label: "Gold",
-    href: "/gold-wealth",
-    description: "Gold holdings & value",
-  },
-] as const;
+export type AssetKey = "cash" | "notes" | "trading" | "gold" | "lent";
 
 export type PortfolioSummary = {
   cash: number;
@@ -39,8 +13,9 @@ export type PortfolioSummary = {
   goldWeight: number;
 };
 
-export function getNetWorth(summary: PortfolioSummary) {
-  return summary.cash + summary.notesValue + summary.tradingValue + summary.goldValue;
+/** Money lent out is still yours, so it counts here. It never counts as cash at home. */
+export function getNetWorth(summary: PortfolioSummary, lentMoney: number) {
+  return summary.cash + summary.notesValue + summary.tradingValue + summary.goldValue + lentMoney;
 }
 
 export function getTradingGain(summary: PortfolioSummary) {

@@ -1,10 +1,12 @@
+import {randomUUID} from "node:crypto";
 import {NextRequest, NextResponse} from "next/server";
-import {getIronSession} from "iron-session";
 import {revalidatePath} from "next/cache";
 
+import {isLoggedIn, unauthorized} from "@/lib/auth";
 import {buildReturnedIncomeDescription} from "@/lib/finance/portfolio";
+import {todayInIndia} from "@/lib/format";
 import {client} from "@/sanity/lib/client";
-import {sessionOptions, type SessionData} from "@/lib/session";
+import {PRIVATE_PREFIX} from "@/sanity/private/private-ids";
 
 type MarkReturnedBody = {
   _id: string;
@@ -23,12 +25,7 @@ function isMarkReturnedBody(body: unknown): body is MarkReturnedBody {
 }
 
 export async function POST(request: NextRequest) {
-  const response = NextResponse.next();
-  const session = await getIronSession<SessionData>(request, response, sessionOptions);
-
-  if (!session.isLoggedIn) {
-    return NextResponse.json({error: "Unauthorized"}, {status: 401});
-  }
+  if (!(await isLoggedIn())) return unauthorized();
 
   try {
     const body = await request.json();
@@ -43,7 +40,7 @@ export async function POST(request: NextRequest) {
       transactionAmount?: number;
       isBorrow?: boolean;
       transactionDescription?: string;
-      borrower?: {name?: string | null} | null;
+      borrower?: {_id: string; name?: string | null} | null;
     } | null>(
       `*[_id == $id][0]{
         _id,
@@ -51,7 +48,7 @@ export async function POST(request: NextRequest) {
         transactionAmount,
         isBorrow,
         transactionDescription,
-        "borrower": borrower->name
+        "borrower": borrower->{_id, name}
       }`,
       {id: body._id},
     );
@@ -72,26 +69,34 @@ export async function POST(request: NextRequest) {
     }
 
     const borrowerName = existing.borrower?.name?.trim() || "Unknown";
-    const returnedDate = new Date().toISOString().slice(0, 10);
+    const returnedDate = todayInIndia();
 
-    const income = await client.create({
-      _type: "transactions",
-      transactionType: "income",
-      transactionAmount: existing.transactionAmount,
-      transactionDate: returnedDate,
-      transactionDescription: buildReturnedIncomeDescription(
-        borrowerName,
-        existing.transactionDescription,
-      ),
-      isBorrow: false,
-    });
-
-    const lent = await client.patch(body._id).set({isBorrow: false}).unset(["borrower"]).commit();
+    // Both writes succeed or neither does, so cash can't be counted twice.
+    await client
+      .transaction()
+      .create({
+        _id: `${PRIVATE_PREFIX}${randomUUID()}`,
+        _type: "transactions",
+        transactionType: "income",
+        transactionAmount: existing.transactionAmount,
+        transactionDate: returnedDate,
+        transactionDescription: buildReturnedIncomeDescription(
+          borrowerName,
+          existing.transactionDescription,
+        ),
+        isBorrow: false,
+        // Keeps who paid it back, since the original entry lets go of the borrower.
+        ...(existing.borrower && {
+          sender: {_type: "reference", _ref: existing.borrower._id},
+        }),
+      })
+      .patch(body._id, {set: {isBorrow: false}, unset: ["borrower"]})
+      .commit();
 
     revalidatePath("/");
     revalidatePath("/cash/rokda");
 
-    return NextResponse.json({income, lent});
+    return NextResponse.json({ok: true});
   } catch (error) {
     console.error("Failed to record returned cash:", error);
     return NextResponse.json({error: "Failed to record returned cash"}, {status: 500});

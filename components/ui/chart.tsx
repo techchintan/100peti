@@ -155,7 +155,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "border-border/50 bg-background grid min-w-32 items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl",
+        "bg-popover grid min-w-32 items-start gap-1.5 rounded-md border px-3 py-2 text-sm shadow-lg",
         className,
       )}
     >
@@ -215,7 +215,7 @@ function ChartTooltipContent({
                       </span>
                     </div>
                     {item.value && (
-                      <span className="text-foreground font-mono font-medium tabular-nums">
+                      <span className="text-foreground ml-4 font-medium tabular-nums">
                         {item.value.toLocaleString("en-IN", {
                           style: "currency",
                           currency: "INR",

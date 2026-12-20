@@ -1,5 +1,4 @@
-import type {ROKDA_TRANSACTIONSResult} from "@/sanity.types";
-import {getGoldGain, getTradingGain, type PortfolioSummary} from "@/lib/wealth";
+import type {ROKDA_TRANSACTIONS_RESULT} from "@/sanity.types";
 
 import {
   describeDiwaliYearWindow,
@@ -17,7 +16,7 @@ import {
   listFinancialYearKeys,
 } from "./financial-year";
 import {isActiveLent, isReturnedIncome} from "./portfolio";
-import type {CashNote, GoldWealthItem, TradingInvestment} from "./types";
+import type {CashNote} from "./types";
 
 export type CashFlowTransaction = {
   transactionDate: string;
@@ -43,12 +42,6 @@ export type CashFlowTotals = {
   netCash: number;
 };
 
-export type WealthSlice = {
-  key: string;
-  label: string;
-  value: number;
-};
-
 export type LentByPerson = {
   name: string;
   amount: number;
@@ -59,28 +52,6 @@ export type DenominationBreakdown = {
   label: string;
   quantity: number;
   value: number;
-};
-
-export type HoldingPnL = {
-  id: string;
-  name: string;
-  invested: number;
-  current: number;
-  gain: number;
-};
-
-export type InvestmentCategory = {
-  key: string;
-  label: string;
-  invested: number;
-  value: number;
-  gain: number;
-};
-
-export type DashboardChartData = {
-  wealthBreakdown: WealthSlice[];
-  investmentCategories: InvestmentCategory[];
-  lentByPerson: LentByPerson[];
 };
 
 export type RunningBalancePoint = {
@@ -101,13 +72,6 @@ export type WaterfallBar = {
 
 export type NetChangePeriod = CashFlowPeriod & {
   savingsRate: number;
-};
-
-export type TrendPeriod = {
-  label: string;
-  sortKey: string;
-  income: number;
-  expense: number;
 };
 
 function withNetCash(period: Omit<CashFlowPeriod, "netCash">): CashFlowPeriod {
@@ -265,6 +229,17 @@ export function buildFinancialYearMonthlyCashFlow(
   }
 
   return [...map.values()].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+}
+
+export function buildMonthCashFlow(transactions?: CashFlowTransaction[] | null): CashFlowPeriod[] {
+  const map = new Map<string, CashFlowPeriod>();
+
+  for (const transaction of transactions ?? []) {
+    const {sortKey, label} = monthPeriodFromDate(transaction.transactionDate);
+    upsertCashFlowPeriod(map, sortKey, label, transaction);
+  }
+
+  return [...map.values()];
 }
 
 export function buildRunningBalance(
@@ -457,35 +432,7 @@ export function buildDiwaliYearWaterfall(
   return buildCashBridgeWaterfall(opening, filterTransactionsByDiwaliYear(transactions, diwaliKey));
 }
 
-export function buildWealthBreakdown(wealth: PortfolioSummary): WealthSlice[] {
-  return [
-    {key: "cash", label: "Cash at Home", value: wealth.cash},
-    {key: "notes", label: "Physical Notes", value: wealth.notesValue},
-    {key: "trading", label: "Trading & Investment", value: wealth.tradingValue},
-    {key: "gold", label: "Gold Wealth", value: wealth.goldValue},
-  ].filter((slice) => slice.value > 0);
-}
-
-export function buildInvestmentCategories(wealth: PortfolioSummary): InvestmentCategory[] {
-  return [
-    {
-      key: "trading",
-      label: "Trading",
-      invested: wealth.tradingInvested,
-      value: wealth.tradingValue,
-      gain: getTradingGain(wealth),
-    },
-    {
-      key: "gold",
-      label: "Gold",
-      invested: wealth.goldPurchase,
-      value: wealth.goldValue,
-      gain: getGoldGain(wealth),
-    },
-  ].filter((row) => row.invested > 0 || row.value > 0);
-}
-
-export function buildLentByPerson(transactions?: ROKDA_TRANSACTIONSResult | null): LentByPerson[] {
+export function buildLentByPerson(transactions?: ROKDA_TRANSACTIONS_RESULT | null): LentByPerson[] {
   const map = new Map<string, number>();
 
   for (const transaction of transactions ?? []) {
@@ -517,49 +464,8 @@ export function buildNotesByDenomination(notes?: CashNote[] | null): Denominatio
   return [...map.values()].sort((a, b) => b.denomination - a.denomination);
 }
 
-export function buildTradingHoldings(rows?: TradingInvestment[] | null): HoldingPnL[] {
-  return (rows ?? [])
-    .filter((row) => row.status !== "sold")
-    .filter((row) => row.investedAmount > 0 || row.currentValue > 0)
-    .map((row) => ({
-      id: row._id,
-      name: row.name.trim() || "Unnamed",
-      invested: row.investedAmount,
-      current: row.currentValue,
-      gain: row.gainLoss ?? row.currentValue - row.investedAmount,
-    }))
-    .sort((a, b) => b.current - a.current);
-}
-
-export function buildGoldHoldings(rows?: GoldWealthItem[] | null): HoldingPnL[] {
-  return (rows ?? [])
-    .filter((row) => row.purchasePrice > 0 || row.currentValue > 0)
-    .map((row) => ({
-      id: row._id,
-      name: row.itemName.trim() || "Unnamed",
-      invested: row.purchasePrice,
-      current: row.currentValue,
-      gain: row.gainLoss ?? row.currentValue - row.purchasePrice,
-    }))
-    .sort((a, b) => b.current - a.current);
-}
-
-export function buildDashboardChartData({
-  wealth,
-  transactions,
-}: {
-  wealth: PortfolioSummary;
-  transactions?: ROKDA_TRANSACTIONSResult | null;
-}): DashboardChartData {
-  return {
-    wealthBreakdown: buildWealthBreakdown(wealth),
-    investmentCategories: buildInvestmentCategories(wealth),
-    lentByPerson: buildLentByPerson(transactions),
-  };
-}
-
 export function toCashFlowTransactions(
-  transactions?: ROKDA_TRANSACTIONSResult | null,
+  transactions?: ROKDA_TRANSACTIONS_RESULT | null,
 ): CashFlowTransaction[] {
   return (transactions ?? []).map((transaction) => ({
     transactionDate: transaction.transactionDate,

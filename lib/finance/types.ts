@@ -33,19 +33,6 @@ export type TradingInvestment = {
   gainLoss: number;
 };
 
-export type GoldWealthItem = {
-  _id: string;
-  itemName: string;
-  weightGrams: number;
-  purity?: string;
-  location?: string;
-  purchaseDate?: string;
-  purchasePrice: number;
-  currentValue: number;
-  notes?: string;
-  gainLoss: number;
-};
-
 export type NotesPortfolioSummary = PortfolioSummary & {
   notesBundles100?: number;
   notesBundles50?: number;

@@ -6,6 +6,7 @@ import {structureTool} from "sanity/structure";
 import {codeInput} from "@sanity/code-input";
 
 import {apiVersion, dataset, projectId} from "./sanity/env";
+import {withPrivatePublish} from "./sanity/private/publish-action";
 import {schema} from "./sanity/schema";
 import {structure} from "./sanity/structure";
 import {StudioLogo} from "./sanity/studio/StudioLogo";
@@ -13,7 +14,7 @@ import {StudioNavbar} from "./sanity/studio/StudioNavbar";
 import {TransactionTypeBadge} from "./sanity/studio/TransactionBadges";
 
 const singletonActions = new Set(["publish", "discardChanges", "restore"]);
-const singletonTypes = new Set(["home", "settings"]);
+const singletonTypes = new Set(["home", "settings", "goldSettings"]);
 
 export default defineConfig({
   title: "Sudani Finance",
@@ -32,7 +33,9 @@ export default defineConfig({
     actions: (input, context) =>
       singletonTypes.has(context.schemaType)
         ? input.filter(({action}) => action && singletonActions.has(action))
-        : input,
+        : input.map((action) =>
+            action.action === "publish" ? withPrivatePublish(action) : action,
+          ),
     badges: (prev, {schemaType}) =>
       schemaType === "transactions" ? [...prev, TransactionTypeBadge] : prev,
   },

@@ -1,5 +1,6 @@
 import type {StructureResolver} from "sanity/structure";
 
+import {GOLD_SETTINGS_ID} from "./schema/goldSettings/id";
 import {StudioIcons} from "./studio/icons";
 import {FinanceOverview} from "./studio/FinanceOverview";
 
@@ -95,9 +96,27 @@ export const structure: StructureResolver = (S) =>
                 .child(
                   S.documentTypeList("goldWealth")
                     .title("Gold Wealth")
-                    .defaultOrdering([{field: "currentValue", direction: "desc"}]),
+                    .defaultOrdering([{field: "purchaseDate", direction: "desc"}]),
+                ),
+              S.listItem()
+                .title("Gold Rate")
+                .icon(StudioIcons.gold)
+                .child(
+                  S.editor()
+                    .schemaType("goldSettings")
+                    .documentId(GOLD_SETTINGS_ID)
+                    .title("Gold Rate"),
                 ),
             ]),
+        ),
+      S.divider(),
+      S.listItem()
+        .title("Notebook")
+        .icon(StudioIcons.notebook)
+        .child(
+          S.documentTypeList("note")
+            .title("Notebook")
+            .defaultOrdering([{field: "_createdAt", direction: "desc"}]),
         ),
       S.divider(),
       S.listItem()

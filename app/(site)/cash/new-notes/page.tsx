@@ -1,154 +1,120 @@
-import {Banknote, Layers, Package} from "lucide-react";
-
-import {EmptyState, PageHeader, SectionNav, StatCard} from "@/components/finance/page-shell";
 import {
-  NotesDenominationChart,
-  NotesDenominationFooter,
-} from "@/components/finance/holdings-charts";
-import {ChartCard} from "@/components/finance/chart-shell";
-import {LIVE_FETCH_OPTIONS} from "@/lib/finance/data";
-import {buildNotesByDenomination} from "@/lib/finance/chart-data";
-import type {CashNote, NotesPortfolioSummary} from "@/lib/finance/types";
-import {formatDate, formatInr} from "@/lib/format";
-import {wealthSections} from "@/lib/wealth";
-import {sanityFetch} from "@/sanity/lib/live";
-import {CASH_NOTES, PORTFOLIO_SUMMARY} from "@/sanity/queries";
+  Amount,
+  EmptyState,
+  Figure,
+  FigureStrip,
+  PageHeader,
+  StudioLink,
+} from "@/components/finance/page-shell";
+import {getNotesPageData} from "@/lib/finance/data";
+import {formatDate, formatInr, formatNumber} from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+export const metadata = {title: "New notes"};
+
+const STUDIO_HREF = "/studio/structure/cashNotes";
+
+/** The colours of the Mahatma Gandhi (New) Series notes themselves. */
+const noteColors: Record<number, {paper: string; ink: string}> = {
+  10: {paper: "#c9a78c", ink: "#3d2413"},
+  20: {paper: "#d7dc8c", ink: "#3a3d0d"},
+  50: {paper: "#8fd0e6", ink: "#0d3846"},
+  100: {paper: "#c5b7de", ink: "#2f2150"},
+  200: {paper: "#f6cf5b", ink: "#4a3500"},
+  500: {paper: "#c3c5bd", ink: "#2b2d27"},
+};
 
 export default async function NewNotesPage() {
-  const [{data: notes}, {data: portfolio}] = await Promise.all([
-    sanityFetch<CashNote[]>({query: CASH_NOTES, options: LIVE_FETCH_OPTIONS}),
-    sanityFetch<NotesPortfolioSummary>({query: PORTFOLIO_SUMMARY, options: LIVE_FETCH_OPTIONS}),
-  ]);
+  const {notes, portfolio} = await getNotesPageData();
 
-  const items = notes ?? [];
-  const totalNotes = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalBundles100 =
-    portfolio?.notesBundles100 ?? items.reduce((sum, item) => sum + item.bundles100Count, 0);
-  const totalBundles50 =
-    portfolio?.notesBundles50 ?? items.reduce((sum, item) => sum + (item.bundles50 ?? 0), 0);
-  const totalValue = portfolio?.notesValue ?? items.reduce((sum, item) => sum + item.totalValue, 0);
-  const notesChartData = buildNotesByDenomination(items);
+  const sum = (pick: (note: (typeof notes)[number]) => number) =>
+    notes.reduce((total, note) => total + pick(note), 0);
+
+  const totalNotes = sum((note) => note.quantity);
+  const totalValue = portfolio?.notesValue ?? sum((note) => note.totalValue);
+  const bundles100 = portfolio?.notesBundles100 ?? sum((note) => note.bundles100Count);
+  const bundles50 = portfolio?.notesBundles50 ?? sum((note) => note.bundles50 ?? 0);
+  const highest = Math.max(...notes.map((note) => note.totalValue), 1);
 
   return (
-    <div className="pb-10">
-      <PageHeader
-        eyebrow="Cash"
-        title="New Notes"
-        description="Count notes in bundles of 100 or 50, plus any loose notes. Total quantity is calculated automatically."
-        action={{label: "Manage in Studio", href: "/studio/structure/cashNotes"}}
-      />
-      <SectionNav items={[...wealthSections]} activeHref="/cash/new-notes" />
+    <>
+      <PageHeader title="New notes" description="Fresh notes kept at home, counted in bundles.">
+        <StudioLink href={STUDIO_HREF}>Update count in Studio</StudioLink>
+      </PageHeader>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          icon={Banknote}
-          label="Total Note Value"
-          tone="default"
-          value={formatInr(totalValue)}
-        />
-        <StatCard
-          icon={Layers}
-          label="Total Notes"
-          tone="cash"
-          value={`${totalNotes.toLocaleString("en-IN")}`}
-          hint="100 + 50 bundles + loose"
-        />
-        <StatCard
-          icon={Package}
-          label="100-note bundles"
-          tone="default"
-          value={`${totalBundles100.toLocaleString("en-IN")}`}
-          hint="100 notes each"
-        />
-        <StatCard
-          icon={Package}
-          label="50-note bundles"
-          tone="default"
-          value={`${totalBundles50.toLocaleString("en-IN")}`}
-          hint="50 notes each"
-        />
-      </div>
-
-      {items.length === 0 ? (
+      {notes.length === 0 ? (
         <EmptyState
-          title="No new notes yet"
-          description="Add denominations in Studio — e.g. ₹500 with 2 bundles of 100, 1 bundle of 50, and 25 loose notes."
-          action={{label: "Open Studio", href: "/studio/structure/cashNotes"}}
-        />
+          title="No notes counted yet"
+          description="Add a denomination with its bundles of 100, bundles of 50 and loose notes."
+        >
+          <StudioLink href={STUDIO_HREF}>Add a denomination in Studio</StudioLink>
+        </EmptyState>
       ) : (
         <>
-          <ChartCard
-            title="Notes by Denomination"
-            description="Total rupee value held in each note denomination."
-            className="mb-8"
-          >
-            <NotesDenominationChart data={notesChartData} />
-            <NotesDenominationFooter data={notesChartData} />
-          </ChartCard>
+          <FigureStrip>
+            <Figure label="Total value">
+              <Amount>{formatInr(totalValue)}</Amount>
+            </Figure>
+            <Figure label="Notes">{formatNumber(totalNotes)}</Figure>
+            <Figure label="Bundles of 100">{formatNumber(bundles100)}</Figure>
+            <Figure label="Bundles of 50">{formatNumber(bundles50)}</Figure>
+          </FigureStrip>
 
-          <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[800px] text-left text-sm">
-                <thead className="bg-zinc-50 text-xs tracking-wide text-zinc-500 uppercase">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Denomination</th>
-                    <th className="px-5 py-3 font-medium">×100</th>
-                    <th className="px-5 py-3 font-medium">×50</th>
-                    <th className="px-5 py-3 font-medium">Loose</th>
-                    <th className="px-5 py-3 font-medium">Total notes</th>
-                    <th className="px-5 py-3 font-medium">Value</th>
-                    <th className="px-5 py-3 font-medium">Last counted</th>
-                    <th className="px-5 py-3 font-medium">Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr key={item._id} className="border-t hover:bg-zinc-50/80">
-                      <td className="px-5 py-4 font-semibold text-zinc-900">
-                        {formatInr(item.denomination)}
-                      </td>
-                      <td className="px-5 py-4">{item.bundles100Count}</td>
-                      <td className="px-5 py-4">{item.bundles50 ?? 0}</td>
-                      <td className="px-5 py-4">{item.looseNotes ?? 0}</td>
-                      <td className="px-5 py-4 font-medium">
-                        {item.quantity.toLocaleString("en-IN")}
-                      </td>
-                      <td className="px-5 py-4 font-medium text-emerald-700">
-                        {formatInr(item.totalValue)}
-                      </td>
-                      <td className="px-5 py-4 text-zinc-600">{formatDate(item.lastCounted)}</td>
-                      <td className="max-w-xs truncate px-5 py-4 text-zinc-500">
-                        {item.notes || "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t bg-zinc-50">
-                  <tr>
-                    <td className="px-5 py-4 font-semibold" colSpan={4}>
-                      Grand total
-                    </td>
-                    <td className="px-5 py-4 font-semibold">
-                      {totalNotes.toLocaleString("en-IN")} notes
-                    </td>
-                    <td className="px-5 py-4 text-lg font-semibold text-emerald-700">
-                      {formatInr(totalValue)}
-                    </td>
-                    <td colSpan={2} />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
+          <ul className="panel divide-y">
+            {notes.map((note) => {
+              const color = noteColors[note.denomination] ?? noteColors[500];
+              const parts = [
+                note.bundles100Count ? `${note.bundles100Count} × 100` : null,
+                note.bundles50 ? `${note.bundles50} × 50` : null,
+                note.looseNotes ? `${note.looseNotes} loose` : null,
+              ].filter(Boolean);
+
+              return (
+                <li
+                  key={note._id}
+                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 md:grid-cols-[auto_14rem_1fr_auto]"
+                >
+                  <span
+                    className="figure-wide grid h-12 w-16 place-items-center rounded-[4px] text-lg font-semibold sm:w-24"
+                    style={{background: color.paper, color: color.ink}}
+                  >
+                    ₹{note.denomination}
+                  </span>
+                  <div>
+                    <p className="font-medium">{formatNumber(note.quantity)} notes</p>
+                    <p className="text-muted-foreground text-sm">
+                      {parts.join(" + ") || "None counted"}
+                    </p>
+                  </div>
+                  <div
+                    aria-hidden
+                    className="bg-secondary order-last col-span-3 h-2 overflow-hidden rounded-full md:order-none md:col-span-1"
+                  >
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(note.totalValue / highest) * 100}%`,
+                        background: "var(--chart-notes)",
+                      }}
+                    />
+                  </div>
+                  <div className="text-right md:min-w-32">
+                    <Amount className="text-lg font-semibold">{formatInr(note.totalValue)}</Amount>
+                    <p className="text-muted-foreground text-sm">
+                      {note.lastCounted
+                        ? `Counted ${formatDate(note.lastCounted)}`
+                        : "No count date"}
+                    </p>
+                  </div>
+                  {note.notes ? (
+                    <p className="text-muted-foreground col-span-full text-sm">{note.notes}</p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
-    </div>
+    </>
   );
 }
-
-export const metadata = {
-  title: "New Notes | Sudani Family Finance",
-  description: "New notes inventory counted in 100- and 50-note bundles.",
-};

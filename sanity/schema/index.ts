@@ -2,8 +2,10 @@ import {type SchemaTypeDefinition} from "sanity";
 
 import {blockContent} from "./common/blockContent";
 import {cashNotes} from "./cashNotes";
+import {goldSettings} from "./goldSettings";
 import {goldWealth} from "./goldWealth";
 import {settings} from "./settings";
+import {note} from "./note";
 import {intermediaries} from "./settings/intermediaries";
 import {home} from "./home";
 import {tradingInvestment} from "./tradingInvestment";
@@ -19,5 +21,7 @@ export const schema: {types: SchemaTypeDefinition[]} = {
     cashNotes,
     tradingInvestment,
     goldWealth,
+    goldSettings,
+    note,
   ],
 };

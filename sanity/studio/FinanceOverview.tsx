@@ -15,6 +15,7 @@ import {useEffect, useState} from "react";
 import {useClient} from "sanity";
 
 import {apiVersion} from "../env";
+import {PrivacyCard} from "../private/PrivacyCard";
 
 const OVERVIEW_QUERY = `{
   "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),
@@ -144,7 +145,7 @@ function MetricCard({
 
   return (
     <Card padding={4} radius={3} border shadow={featured ? 1 : 0}>
-      <Stack space={4}>
+      <Stack gap={4}>
         <Flex align="center" justify="space-between">
           <StatIcon tone={tone} />
           {featured ? (
@@ -161,7 +162,7 @@ function MetricCard({
             </Box>
           ) : null}
         </Flex>
-        <Stack space={2}>
+        <Stack gap={2}>
           <Text size={1} muted weight="medium">
             {label}
           </Text>
@@ -192,7 +193,7 @@ function FormulaStrip({totals}: {totals: OverviewTotals}) {
                 {operator}
               </Text>
             ) : null}
-            <Stack space={2}>
+            <Stack gap={2}>
               <Text size={0} muted style={{textTransform: "uppercase", letterSpacing: "0.05em"}}>
                 {label}
               </Text>
@@ -235,7 +236,7 @@ function MetaStat({
         >
           <Icon size={18} strokeWidth={1.75} />
         </Flex>
-        <Stack space={2} flex={1}>
+        <Stack gap={2} flex={1}>
           <Text size={1} muted weight="medium">
             {label}
           </Text>
@@ -272,7 +273,7 @@ function RecentActivity({items}: {items: RecentTransaction[]}) {
 
   return (
     <Card padding={3} radius={3} border>
-      <Stack space={3}>
+      <Stack gap={3}>
         {items.map((tx) => {
           const isIncome = tx.transactionType === "income" && !tx.isBorrow;
           const isLent = Boolean(tx.isBorrow);
@@ -343,7 +344,7 @@ export function FinanceOverview() {
   if (loading) {
     return (
       <Flex align="center" justify="center" padding={6} style={{minHeight: 320}}>
-        <Stack space={4} style={{alignItems: "center"}}>
+        <Stack gap={4} style={{alignItems: "center"}}>
           <Spinner muted />
           <Text muted size={1}>
             Loading finance totals…
@@ -357,9 +358,9 @@ export function FinanceOverview() {
 
   return (
     <Box padding={4} sizing="border">
-      <Stack space={5}>
+      <Stack gap={5}>
         <Flex align="flex-start" gap={4} justify="space-between" wrap="wrap">
-          <Stack space={3}>
+          <Stack gap={3}>
             <Flex align="center" gap={3}>
               <Flex
                 align="center"
@@ -374,7 +375,7 @@ export function FinanceOverview() {
               >
                 <Wallet size={22} strokeWidth={1.75} />
               </Flex>
-              <Stack space={2}>
+              <Stack gap={2}>
                 <Heading as="h1" size={3}>
                   Finance Overview
                 </Heading>
@@ -386,7 +387,9 @@ export function FinanceOverview() {
           </Stack>
         </Flex>
 
-        <Grid columns={[1, 1, 2, 4]} gap={3}>
+        <PrivacyCard />
+
+        <Grid gridTemplateColumns={[1, 1, 2, 4]} gap={3}>
           <MetricCard tone="cash" value={totals.cash} featured />
           <MetricCard tone="income" value={totals.income} />
           <MetricCard tone="expense" value={totals.expense} />
@@ -395,7 +398,7 @@ export function FinanceOverview() {
 
         <FormulaStrip totals={totals} />
 
-        <Grid columns={[1, 2]} gap={3}>
+        <Grid gridTemplateColumns={[1, 2]} gap={3}>
           <MetaStat
             hint="All income, expense & lent records"
             icon={Receipt}
@@ -410,7 +413,7 @@ export function FinanceOverview() {
           />
         </Grid>
 
-        <Stack space={3}>
+        <Stack gap={3}>
           <Flex align="center" justify="space-between">
             <Text size={1} weight="semibold">
               Recent activity

@@ -1,37 +1,19 @@
 import type {Metadata} from "next";
-import {EB_Garamond, Poppins} from "next/font/google";
+
+import {ThemeProvider} from "@/components/theme-provider";
+
 import "../globals.css";
 
-const ebGaramond = EB_Garamond({
-  variable: "--font-ebg",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Login - Chintan Sudani",
-  description: "Login to your account",
+  title: "Sign in | 100 Peti",
+  robots: {index: false, follow: false},
 };
 
-export default function LoginLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function LoginLayout({children}: Readonly<{children: React.ReactNode}>) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className={`${ebGaramond.variable} ${poppins.variable} bg-white-smoke antialiased`}>
-        {children}
+    <html lang="en-IN" suppressHydrationWarning>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );
