@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import {CashFlowCharts} from "@/components/finance/cash-flow-charts";
 import {Amount} from "@/components/finance/page-shell";
+import {ExposedRecords} from "@/components/exposed-records";
 import {PetiHero, type Holding} from "@/components/finance/peti-hero";
 import {getHomePageData} from "@/lib/finance/data";
 import {formatGrams, formatTola} from "@/lib/finance/gold";
@@ -23,6 +24,7 @@ export default async function HomePage() {
     recent,
     lentByPerson,
     openNotes,
+    exposedRecords,
     netWorth,
     tradingGain,
   } = await getHomePageData();
@@ -87,6 +89,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-6">
+      {exposedRecords > 0 ? <ExposedRecords count={exposedRecords} /> : null}
       <PetiHero netWorth={netWorth} holdings={holdings} />
 
       <CashFlowCharts transactions={cashFlow} totals={totals} />

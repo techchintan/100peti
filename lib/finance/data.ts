@@ -5,6 +5,7 @@ import {requireSession} from "@/lib/auth";
 import {toNote, type StoredNote} from "@/lib/notebook";
 import {getNetWorth, getTradingGain, type PortfolioSummary} from "@/lib/wealth";
 import {fetchFresh} from "@/sanity/lib/fetch";
+import {PRIVATE_TYPES} from "@/sanity/private/private-ids";
 import {
   GOLD_PAGE,
   HOME_PAGE,
@@ -45,8 +46,9 @@ export async function getHomePageData() {
       portfolio: PortfolioSummary;
       cashNotes: CashNote[] | null;
       notes: StoredNote[] | null;
+      exposedRecords: number;
     }
-  >(HOME_PAGE, {type: "all"});
+  >(HOME_PAGE, {type: "all", privateTypes: PRIVATE_TYPES});
 
   const gold = readGold(page);
   const goldTotals = summariseGold(gold.items, gold.settings);
@@ -65,6 +67,7 @@ export async function getHomePageData() {
     recent: (page.transactions ?? []).slice(0, 6),
     lentByPerson: buildLentByPerson(page.transactions),
     openNotes: (page.notes ?? []).map(toNote).filter((note) => !note.isDone),
+    exposedRecords: page.exposedRecords,
     netWorth: getNetWorth(wealth, totals.lentMoney),
     tradingGain: getTradingGain(wealth),
   };

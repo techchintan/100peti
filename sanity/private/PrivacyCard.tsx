@@ -53,14 +53,14 @@ export function PrivacyCard({onMoved}: {onMoved?: () => void}) {
   async function moveAll() {
     setState({step: "moving"});
     try {
-      const {moved, changed} = await moveAllToPrivate(client);
+      const {moved, changed, different} = await moveAllToPrivate(client);
       onMoved?.();
       setState(
-        changed.length === 0
+        changed.length === 0 && different === 0
           ? {step: "private", moved}
           : {
               step: "problem",
-              message: `Moved, but these totals differ: ${changed.join(", ")}. If you were not editing just now, check them against your backup.`,
+              message: `Moved, but ${different} records or these totals differ: ${changed.join(", ") || "none"}. Check them against your backup.`,
             },
       );
     } catch (error) {

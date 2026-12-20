@@ -127,7 +127,8 @@ export const HOME_PAGE = groq`{
   "cashNotes": ${CASH_NOTES},
   "gold": ${GOLD_WEALTH},
   "goldSettings": ${GOLD_SETTINGS},
-  "notes": ${NOTES}
+  "notes": ${NOTES},
+  "exposedRecords": count(*[_type in $privateTypes && !(_id in path("vault.**"))])
 }`;
 
 export const ROKDA_PAGE = groq`{

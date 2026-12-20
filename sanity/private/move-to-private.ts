@@ -1,6 +1,6 @@
 import type {useClient} from "sanity";
 
-import {isExposedId, PRIVATE_TYPES, toPrivateId} from "./private-ids";
+import {isExposedId, PRIVATE_PREFIX, PRIVATE_TYPES, toPrivateId} from "./private-ids";
 
 type StudioClient = ReturnType<typeof useClient>;
 type Transaction = ReturnType<StudioClient["transaction"]>;
@@ -158,12 +158,75 @@ export async function fetchExposed(client: StudioClient) {
     .sort((a, b) => PRIVATE_TYPES.indexOf(a._type) - PRIVATE_TYPES.indexOf(b._type));
 }
 
-export async function moveAllToPrivate(client: StudioClient) {
-  const before = await fetchTotals(client);
-  const documents = await fetchExposed(client);
-  if (documents.length > 0) await move(client, documents);
-  const after = await fetchTotals(client);
+/** Keeps a hidden copy of the originals inside the dataset, so nothing leaves Sanity. */
+async function saveBackup(client: StudioClient, documents: RawDocument[]) {
+  const _id = `${PRIVATE_PREFIX}backup-${new Date().toISOString().replace(/[^0-9]/g, "")}`;
+  const content = documents.map((document) => JSON.stringify(document)).join("\n");
+  await client.create({_id, _type: "recordBackup", count: documents.length, content});
 
-  const changed = Object.keys(before).filter((key) => before[key] !== after[key]);
-  return {moved: documents.length, changed, before, after};
+  const saved = await client.getDocument(_id);
+  if (saved?.content !== content) throw new Error("The backup didn't save, so nothing was moved.");
+  return _id;
+}
+
+const sortKeys = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sortKeys(value[key])]),
+  );
+};
+
+/** Reads the moved records back and compares every field with the originals. */
+async function countDifferences(client: StudioClient, originals: RawDocument[]) {
+  const moving = new Set(originals.map(({_id}) => _id));
+  const moved = await client.fetch<RawDocument[]>(
+    `*[_id in $ids]`,
+    {ids: originals.map(({_id}) => toPrivateId(_id))},
+    {perspective: "raw"},
+  );
+  const movedById = new Map(moved.map((document) => [document._id, document]));
+  const fingerprint = (document: RawDocument) =>
+    JSON.stringify(sortKeys(withoutSystemFields(document)));
+
+  return originals.filter((original) => {
+    const expected = {
+      ...(repoint(original, moving) as RawDocument),
+      _id: toPrivateId(original._id),
+    };
+    const actual = movedById.get(expected._id);
+    return !actual || fingerprint(actual) !== fingerprint(expected);
+  }).length;
+}
+
+export type MoveResult = {
+  moved: number;
+  /** Records whose content isn't identical after the move. */
+  different: number;
+  /** Names of totals that changed. */
+  changed: string[];
+  stillExposed: number;
+};
+
+export async function moveAllToPrivate(client: StudioClient): Promise<MoveResult> {
+  const documents = await fetchExposed(client);
+  if (documents.length === 0) return {moved: 0, different: 0, changed: [], stillExposed: 0};
+
+  const before = await fetchTotals(client);
+  await saveBackup(client, documents);
+  await move(client, documents);
+
+  const [after, different, exposed] = await Promise.all([
+    fetchTotals(client),
+    countDifferences(client, documents),
+    fetchExposed(client),
+  ]);
+  return {
+    moved: documents.length,
+    different,
+    changed: Object.keys(before).filter((key) => before[key] !== after[key]),
+    stillExposed: exposed.length,
+  };
 }
