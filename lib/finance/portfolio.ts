@@ -4,24 +4,59 @@ import {getCashNoteValue} from "./cash-notes";
 import type {GoldTotals} from "./gold";
 import type {CashNote, DashboardTotals, RokdaTransactionLike, TradingInvestment} from "./types";
 
-/** GROQ filter: regular expenses (not lent money). */
-export const GROQ_REGULAR_EXPENSE =
-  '_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)';
+/**
+ * Lending and getting it back isn't spending or earning. "Record return" marks both halves with
+ * `returnedAt` and `isReturn`. Older returns are recognised by the words it used to write.
+ */
+const RETURNED_LOAN_PREFIX = "Lent cash (returned later)";
+const RETURN_PREFIX = "Received back from";
 
-/** GROQ filter: active lent money still outstanding. */
+const GROQ_IS_RETURN = `(coalesce(isReturn, false) || string::startsWith(coalesce(transactionDescription, ""), "${RETURN_PREFIX}"))`;
+const GROQ_IS_RETURNED_LOAN = `(defined(returnedAt) || string::startsWith(coalesce(transactionDescription, ""), "${RETURNED_LOAN_PREFIX}"))`;
+
+/** GROQ filter: money earned, without loans coming back. */
+export const GROQ_REGULAR_INCOME = `_type == "transactions" && transactionType == "income" && !${GROQ_IS_RETURN}`;
+
+/** GROQ filter: money spent, without money lent. */
+export const GROQ_REGULAR_EXPENSE = `_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false) && !${GROQ_IS_RETURNED_LOAN}`;
+
+/** GROQ filter: lent money still outstanding. */
 export const GROQ_ACTIVE_LENT =
   '_type == "transactions" && transactionType == "expense" && isBorrow == true';
+
+/** GROQ filter: both halves of every loan that came back. */
+export const GROQ_RETURNED = `_type == "transactions" && ((transactionType == "income" && ${GROQ_IS_RETURN}) || (transactionType == "expense" && !coalesce(isBorrow, false) && ${GROQ_IS_RETURNED_LOAN}))`;
+
+/** GROQ value: everything that came in less everything that went out, loans included. */
+export const GROQ_CASH = `(
+    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)
+    - math::sum(*[_type == "transactions" && transactionType == "expense"].transactionAmount)
+  )`;
 
 export function isActiveLent(transaction: RokdaTransactionLike) {
   return transaction.transactionType === "expense" && Boolean(transaction.isBorrow);
 }
 
-export type EntryKind = "income" | "expense" | "lent";
+/** `returnedLoan` went out and has come back. `return` is it coming back. */
+export type EntryKind = "income" | "expense" | "lent" | "returnedLoan" | "return";
 
 export function entryKind(transaction: RokdaTransactionLike): EntryKind {
-  if (transaction.transactionType === "income") return "income";
-  return isActiveLent(transaction) ? "lent" : "expense";
+  const description = transaction.transactionDescription ?? "";
+
+  if (transaction.transactionType === "income") {
+    return transaction.isReturn || description.startsWith(RETURN_PREFIX) ? "return" : "income";
+  }
+  if (isActiveLent(transaction)) return "lent";
+  return transaction.returnedAt || description.startsWith(RETURNED_LOAN_PREFIX)
+    ? "returnedLoan"
+    : "expense";
 }
+
+export function isMoneyIn(kind: EntryKind) {
+  return kind === "income" || kind === "return";
+}
+
+export type RokdaEntry = RokdaTransactionLike;
 
 type Person = {name?: string | null} | null;
 
@@ -29,7 +64,7 @@ type Person = {name?: string | null} | null;
 export function entryParties(
   transaction: RokdaTransactionLike & {borrower?: Person; sender?: Person; receiver?: Person},
 ) {
-  if (isActiveLent(transaction)) {
+  if (isActiveLent(transaction) || transaction.returnedAt) {
     return `Lent to ${transaction.borrower?.name || "someone"}`;
   }
   const sender = transaction.sender?.name;
@@ -40,12 +75,8 @@ export function entryParties(
   return null;
 }
 
-export function isReturnedIncome(description?: string | null) {
-  return Boolean(description?.trim().toLowerCase().startsWith("received back from"));
-}
-
 export function buildReturnedIncomeDescription(borrowerName: string, note?: string | null) {
-  const base = `Received back from ${borrowerName}`;
+  const base = `${RETURN_PREFIX} ${borrowerName}`;
   return note?.trim() ? `${base} — ${note.trim()}` : base;
 }
 

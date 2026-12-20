@@ -1,5 +1,12 @@
 import type {StructureResolver} from "sanity/structure";
 
+import {
+  GROQ_ACTIVE_LENT,
+  GROQ_REGULAR_EXPENSE,
+  GROQ_REGULAR_INCOME,
+  GROQ_RETURNED,
+} from "@/lib/finance/portfolio";
+
 import {GOLD_SETTINGS_ID} from "./schema/goldSettings/id";
 import {StudioIcons} from "./studio/icons";
 import {FinanceOverview} from "./studio/FinanceOverview";
@@ -37,33 +44,19 @@ export const structure: StructureResolver = (S) =>
               S.listItem()
                 .title("Income")
                 .icon(StudioIcons.income)
-                .child(
-                  transactionList(
-                    S,
-                    "Income",
-                    '_type == "transactions" && transactionType == "income" && !coalesce(isBorrow, false)',
-                  ),
-                ),
+                .child(transactionList(S, "Income", GROQ_REGULAR_INCOME)),
               S.listItem()
                 .title("Expenses")
                 .icon(StudioIcons.expense)
-                .child(
-                  transactionList(
-                    S,
-                    "Expenses",
-                    '_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)',
-                  ),
-                ),
+                .child(transactionList(S, "Expenses", GROQ_REGULAR_EXPENSE)),
               S.listItem()
                 .title("Lent Money")
                 .icon(StudioIcons.lent)
-                .child(
-                  transactionList(
-                    S,
-                    "Lent Money",
-                    '_type == "transactions" && transactionType == "expense" && isBorrow == true',
-                  ),
-                ),
+                .child(transactionList(S, "Lent Money", GROQ_ACTIVE_LENT)),
+              S.listItem()
+                .title("Returned")
+                .icon(StudioIcons.lent)
+                .child(transactionList(S, "Returned", GROQ_RETURNED)),
             ]),
         ),
       S.divider(),
@@ -97,6 +90,14 @@ export const structure: StructureResolver = (S) =>
                   S.documentTypeList("goldWealth")
                     .title("Gold Wealth")
                     .defaultOrdering([{field: "purchaseDate", direction: "desc"}]),
+                ),
+              S.listItem()
+                .title("Net Worth History")
+                .icon(StudioIcons.overview)
+                .child(
+                  S.documentTypeList("netWorthMonth")
+                    .title("Net Worth History")
+                    .defaultOrdering([{field: "month", direction: "desc"}]),
                 ),
               S.listItem()
                 .title("Gold Rate")

@@ -21,7 +21,7 @@ import {
   getFinancialYearKey,
   listFinancialYearKeys,
 } from "@/lib/finance/financial-year";
-import {entryKind, entryParties, type EntryKind} from "@/lib/finance/portfolio";
+import {entryKind, entryParties, isMoneyIn, type EntryKind} from "@/lib/finance/portfolio";
 import {formatDate, formatInr, formatInrSigned} from "@/lib/format";
 import {cn} from "@/lib/utils";
 import type {ROKDA_TRANSACTIONS_RESULT} from "@/sanity.types";
@@ -32,10 +32,22 @@ type Entry = ROKDA_TRANSACTIONS_RESULT[number];
 
 const PAGE_SIZE = 50;
 
+/** "Lent" covers the whole story of a loan: out, still out, and back. */
+const filters = {
+  all: null,
+  income: ["income"],
+  expense: ["expense"],
+  lent: ["lent", "returnedLoan", "return"],
+} satisfies Record<string, EntryKind[] | null>;
+
+type Filter = keyof typeof filters;
+
 const kindStyles: Record<EntryKind, {label: string; text: string}> = {
   income: {label: "Income", text: "text-in"},
   expense: {label: "Expense", text: "text-out"},
   lent: {label: "Lent", text: "text-lent"},
+  returnedLoan: {label: "Lent, returned", text: "text-lent"},
+  return: {label: "Returned", text: "text-lent"},
 };
 
 function matchesSearch(entry: Entry, words: string[]) {
@@ -53,7 +65,7 @@ function matchesSearch(entry: Entry, words: string[]) {
 }
 
 export function Ledger({entries}: {entries: Entry[]}) {
-  const [kind, setKind] = useState<EntryKind | "all">("all");
+  const [kind, setKind] = useState<Filter>("all");
   const [year, setYear] = useState("all");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -66,9 +78,10 @@ export function Ledger({entries}: {entries: Entry[]}) {
 
   const filtered = useMemo(() => {
     const words = deferredSearch.toLowerCase().replace(/[,₹]/g, "").split(/\s+/).filter(Boolean);
+    const kinds: EntryKind[] | null = filters[kind];
     return entries.filter(
       (entry) =>
-        (kind === "all" || entryKind(entry) === kind) &&
+        (!kinds || kinds.includes(entryKind(entry))) &&
         (year === "all" || getFinancialYearKey(entry.transactionDate) === year) &&
         matchesSearch(entry, words),
     );
@@ -251,7 +264,7 @@ function LedgerRow({entry}: {entry: Entry}) {
       </div>
       <div className="text-right">
         <Amount className={cn("font-semibold", kindStyles[kind].text)}>
-          {formatInrSigned(kind === "income" ? entry.transactionAmount : -entry.transactionAmount)}
+          {formatInrSigned(isMoneyIn(kind) ? entry.transactionAmount : -entry.transactionAmount)}
         </Amount>
         <p className="text-muted-foreground text-sm">{kindStyles[kind].label}</p>
       </div>

@@ -14,18 +14,23 @@ import {Box, Card, Flex, Grid, Heading, Spinner, Stack, Text} from "@sanity/ui";
 import {useEffect, useState} from "react";
 import {useClient} from "sanity";
 
+import {
+  entryKind,
+  GROQ_ACTIVE_LENT,
+  GROQ_CASH,
+  GROQ_REGULAR_EXPENSE,
+  GROQ_REGULAR_INCOME,
+  isMoneyIn,
+} from "@/lib/finance/portfolio";
+
 import {apiVersion} from "../env";
 import {PrivacyCard} from "../private/PrivacyCard";
 
 const OVERVIEW_QUERY = `{
-  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),
-  "expense": math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount),
-  "lentMoney": math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount),
-  "cash": (
-    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)
-    - math::sum(*[_type == "transactions" && transactionType == "expense" && !coalesce(isBorrow, false)].transactionAmount)
-    - math::sum(*[_type == "transactions" && transactionType == "expense" && isBorrow == true].transactionAmount)
-  ),
+  "income": math::sum(*[${GROQ_REGULAR_INCOME}].transactionAmount),
+  "expense": math::sum(*[${GROQ_REGULAR_EXPENSE}].transactionAmount),
+  "lentMoney": math::sum(*[${GROQ_ACTIVE_LENT}].transactionAmount),
+  "cash": ${GROQ_CASH},
   "transactionCount": count(*[_type == "transactions"]),
   "peopleCount": count(*[_type == "intermediaries"]),
   "recentTransactions": *[_type == "transactions"] | order(transactionDate desc) [0...6] {
@@ -34,6 +39,8 @@ const OVERVIEW_QUERY = `{
     transactionAmount,
     transactionType,
     isBorrow,
+    returnedAt,
+    isReturn,
     transactionDescription,
     "borrower": borrower->name,
     "sender": sender->name,
@@ -47,6 +54,8 @@ type RecentTransaction = {
   transactionAmount?: number;
   transactionType?: "income" | "expense";
   isBorrow?: boolean;
+  returnedAt?: string;
+  isReturn?: boolean;
   transactionDescription?: string;
   borrower?: string;
   sender?: string;
@@ -253,7 +262,7 @@ function MetaStat({
 }
 
 function getRecentLabel(tx: RecentTransaction) {
-  if (tx.isBorrow) return tx.borrower ? `Lent to ${tx.borrower}` : "Lent money";
+  if (tx.isBorrow || tx.returnedAt) return tx.borrower ? `Lent to ${tx.borrower}` : "Lent money";
   if (tx.sender || tx.receiver) {
     return [tx.sender, tx.receiver].filter(Boolean).join(" → ");
   }
@@ -275,10 +284,13 @@ function RecentActivity({items}: {items: RecentTransaction[]}) {
     <Card padding={3} radius={3} border>
       <Stack gap={3}>
         {items.map((tx) => {
-          const isIncome = tx.transactionType === "income" && !tx.isBorrow;
-          const isLent = Boolean(tx.isBorrow);
-          const prefix = isIncome ? "+" : "−";
-          const tone = isLent ? "lent" : isIncome ? "income" : "expense";
+          const kind = entryKind({
+            ...tx,
+            transactionType: tx.transactionType ?? "expense",
+            transactionAmount: tx.transactionAmount ?? 0,
+          });
+          const prefix = isMoneyIn(kind) ? "+" : "−";
+          const tone = kind === "income" || kind === "expense" ? kind : "lent";
           const {Icon, iconBg, iconColor} = toneStyles[tone];
 
           return (

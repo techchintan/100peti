@@ -1,27 +1,24 @@
 import {groq} from "next-sanity";
 
 import {GROQ_CASH_NOTE_QUANTITY} from "@/lib/finance/cash-notes";
-import {GROQ_ACTIVE_LENT, GROQ_REGULAR_EXPENSE} from "@/lib/finance/portfolio";
+import {
+  GROQ_ACTIVE_LENT,
+  GROQ_CASH,
+  GROQ_REGULAR_EXPENSE,
+  GROQ_REGULAR_INCOME,
+} from "@/lib/finance/portfolio";
 
 export const SETTINGS = groq`*[_type == "settings"][0]`;
 
 export const DASHBOARD_TOTALS = groq`{
-  "income": math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount),
+  "income": math::sum(*[${GROQ_REGULAR_INCOME}].transactionAmount),
   "expense": math::sum(*[${GROQ_REGULAR_EXPENSE}].transactionAmount),
   "lentMoney": math::sum(*[${GROQ_ACTIVE_LENT}].transactionAmount),
-  "cash": (
-    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)
-    - math::sum(*[${GROQ_REGULAR_EXPENSE}].transactionAmount)
-    - math::sum(*[${GROQ_ACTIVE_LENT}].transactionAmount)
-  )
+  "cash": ${GROQ_CASH}
 }`;
 
 export const PORTFOLIO_SUMMARY = groq`{
-  "cash": (
-    math::sum(*[_type == "transactions" && transactionType == "income"].transactionAmount)
-    - math::sum(*[${GROQ_REGULAR_EXPENSE}].transactionAmount)
-    - math::sum(*[${GROQ_ACTIVE_LENT}].transactionAmount)
-  ),
+  "cash": ${GROQ_CASH},
   "notesValue": math::sum(*[_type == "cashNotes"]{"v": denomination * ${GROQ_CASH_NOTE_QUANTITY}}.v),
   "notesCount": count(*[_type == "cashNotes"]),
   "notesBundles100": math::sum(*[_type == "cashNotes"]{"n": coalesce(bundles100, bundles, 0)}.n),
@@ -128,6 +125,9 @@ export const HOME_PAGE = groq`{
   "gold": ${GOLD_WEALTH},
   "goldSettings": ${GOLD_SETTINGS},
   "notes": ${NOTES},
+  "history": *[_type == "netWorthMonth"] | order(month asc) {
+    month, total, cash, notes, trading, gold, lent
+  },
   "exposedRecords": count(*[_type in $privateTypes && !(_id in path("vault.**"))])
 }`;
 

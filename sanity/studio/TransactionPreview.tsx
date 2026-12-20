@@ -5,13 +5,15 @@ import type {LucideIcon} from "lucide-react";
 import {Box, Flex, Text} from "@sanity/ui";
 import type {PreviewProps} from "sanity";
 
-type TransactionKind = "income" | "expense" | "lent";
+import {entryKind, isMoneyIn, type EntryKind as TransactionKind} from "@/lib/finance/portfolio";
 
 type TransactionPreviewProps = PreviewProps & {
   transactionDate?: string;
   transactionAmount?: number;
   transactionType?: "income" | "expense";
   isBorrow?: boolean;
+  returnedAt?: string;
+  isReturn?: boolean;
   sender?: string;
   receiver?: string;
   borrower?: string;
@@ -34,16 +36,12 @@ const formatDate = (date?: string) =>
       })
     : "No date";
 
-const getKind = (transactionType?: string, isBorrow?: boolean): TransactionKind => {
-  if (isBorrow) return "lent";
-  if (transactionType === "income") return "income";
-  return "expense";
-};
-
 const kindMeta: Record<TransactionKind, {label: string; Icon: LucideIcon}> = {
   income: {label: "Income", Icon: PlusIcon},
   expense: {label: "Expense", Icon: MinusIcon},
   lent: {label: "Lent", Icon: HandCoins},
+  returnedLoan: {label: "Lent, returned", Icon: HandCoins},
+  return: {label: "Returned", Icon: HandCoins},
 };
 
 function TransactionPreviewIcon({kind}: {kind: TransactionKind}) {
@@ -95,14 +93,23 @@ export function TransactionPreview(props: TransactionPreviewProps) {
     transactionDate,
     transactionType,
     isBorrow,
+    returnedAt,
+    isReturn,
     sender,
     receiver,
     borrower,
     transactionDescription,
   } = props;
 
-  const kind = getKind(transactionType, isBorrow);
-  const prefix = kind === "income" ? "+" : "-";
+  const kind = entryKind({
+    transactionType: transactionType ?? "expense",
+    transactionAmount: transactionAmount ?? 0,
+    isBorrow,
+    returnedAt,
+    isReturn,
+    transactionDescription,
+  });
+  const prefix = isMoneyIn(kind) ? "+" : "-";
 
   const parties =
     kind === "lent"

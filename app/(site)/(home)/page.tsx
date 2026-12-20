@@ -3,10 +3,12 @@ import Link from "next/link";
 import {CashFlowCharts} from "@/components/finance/cash-flow-charts";
 import {Amount} from "@/components/finance/page-shell";
 import {ExposedRecords} from "@/components/exposed-records";
+import {NetWorthHistory} from "@/components/finance/net-worth-history";
 import {PetiHero, type Holding} from "@/components/finance/peti-hero";
 import {getHomePageData} from "@/lib/finance/data";
 import {formatGrams, formatTola} from "@/lib/finance/gold";
-import {entryKind, entryParties} from "@/lib/finance/portfolio";
+import {formatMonth, nextMonth} from "@/lib/finance/net-worth-history";
+import {entryKind, entryParties, isMoneyIn} from "@/lib/finance/portfolio";
 import {formatDate, formatInr, formatInrSigned, formatPercent} from "@/lib/format";
 import {cn} from "@/lib/utils";
 
@@ -25,6 +27,7 @@ export default async function HomePage() {
     lentByPerson,
     openNotes,
     exposedRecords,
+    history,
     netWorth,
     tradingGain,
   } = await getHomePageData();
@@ -92,6 +95,15 @@ export default async function HomePage() {
       {exposedRecords > 0 ? <ExposedRecords count={exposedRecords} /> : null}
       <PetiHero netWorth={netWorth} holdings={holdings} />
 
+      {history.length > 1 ? (
+        <NetWorthHistory months={history} />
+      ) : (
+        <p className="text-muted-foreground px-1 text-sm">
+          Your net worth is saved every month. The chart starts in{" "}
+          {formatMonth(nextMonth(history[0].month), "long")}.
+        </p>
+      )}
+
       <CashFlowCharts transactions={cashFlow} totals={totals} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -125,11 +137,15 @@ export default async function HomePage() {
                     <Amount
                       className={cn(
                         "font-semibold",
-                        kind === "income" ? "text-in" : kind === "lent" ? "text-lent" : "text-out",
+                        kind === "income"
+                          ? "text-in"
+                          : kind === "expense"
+                            ? "text-out"
+                            : "text-lent",
                       )}
                     >
                       {formatInrSigned(
-                        kind === "income" ? entry.transactionAmount : -entry.transactionAmount,
+                        isMoneyIn(kind) ? entry.transactionAmount : -entry.transactionAmount,
                       )}
                     </Amount>
                   </li>

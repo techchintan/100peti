@@ -15,6 +15,8 @@ import {TransactionTypeBadge} from "./sanity/studio/TransactionBadges";
 
 const singletonActions = new Set(["publish", "discardChanges", "restore"]);
 const singletonTypes = new Set(["home", "settings", "goldSettings"]);
+/** The website writes these, so Studio doesn't offer to create one. */
+const websiteTypes = new Set(["netWorthMonth"]);
 
 export default defineConfig({
   title: "Sudani Finance",
@@ -42,7 +44,9 @@ export default defineConfig({
   schema: {
     types: schema.types,
     templates: (templates) => [
-      ...templates.filter(({schemaType}) => !singletonTypes.has(schemaType)),
+      ...templates.filter(
+        ({schemaType}) => !singletonTypes.has(schemaType) && !websiteTypes.has(schemaType),
+      ),
       {
         id: "income-transaction",
         title: "Income",

@@ -13,6 +13,7 @@ export const PRIVATE_TYPES = [
   "tradingInvestment",
   "goldWealth",
   "note",
+  "netWorthMonth",
 ];
 
 export function isPrivateType(type: string) {

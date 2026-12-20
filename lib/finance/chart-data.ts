@@ -15,22 +15,17 @@ import {
   isDateInFinancialYear,
   listFinancialYearKeys,
 } from "./financial-year";
-import {isActiveLent, isReturnedIncome} from "./portfolio";
-import type {CashNote} from "./types";
+import {entryKind, isActiveLent} from "./portfolio";
+import type {CashNote, RokdaTransactionLike} from "./types";
 
-export type CashFlowTransaction = {
-  transactionDate: string;
-  transactionType: string;
-  transactionAmount: number;
-  isBorrow?: boolean | null;
-  transactionDescription?: string | null;
-};
+export type CashFlowTransaction = RokdaTransactionLike & {transactionDate: string};
 
 export type CashFlowPeriod = {
   label: string;
   sortKey: string;
   income: number;
   expense: number;
+  /** Lent less returned in this period, so it dips below zero when more came back. */
   lentMoney: number;
   netCash: number;
 };
@@ -96,14 +91,21 @@ function upsertCashFlowPeriod(
     netCash: 0,
   };
 
-  if (transaction.transactionType === "income") {
-    existing.income += transaction.transactionAmount;
-  } else if (transaction.transactionType === "expense") {
-    if (isActiveLent(transaction)) {
-      existing.lentMoney += transaction.transactionAmount;
-    } else if (!transaction.isBorrow) {
-      existing.expense += transaction.transactionAmount;
-    }
+  const amount = transaction.transactionAmount;
+  switch (entryKind(transaction)) {
+    case "income":
+      existing.income += amount;
+      break;
+    case "expense":
+      existing.expense += amount;
+      break;
+    case "lent":
+    case "returnedLoan":
+      existing.lentMoney += amount;
+      break;
+    case "return":
+      existing.lentMoney -= amount;
+      break;
   }
 
   map.set(sortKey, withNetCash(existing));
@@ -322,22 +324,15 @@ function buildCashBridgeWaterfall(
   let returns = 0;
 
   for (const transaction of periodTransactions) {
-    if (transaction.transactionType === "income") {
-      income += transaction.transactionAmount;
-      if (isReturnedIncome(transaction.transactionDescription)) {
-        returns += transaction.transactionAmount;
-      }
-    } else if (transaction.transactionType === "expense") {
-      if (isActiveLent(transaction)) {
-        lent += transaction.transactionAmount;
-      } else if (!transaction.isBorrow) {
-        expense += transaction.transactionAmount;
-      }
-    }
+    const amount = transaction.transactionAmount;
+    const kind = entryKind(transaction);
+    if (kind === "income") income += amount;
+    else if (kind === "return") returns += amount;
+    else if (kind === "expense") expense += amount;
+    else lent += amount;
   }
 
-  const regularIncome = income - returns;
-  const closing = opening + income - expense - lent;
+  const closing = opening + income + returns - expense - lent;
   const bars: WaterfallBar[] = [];
   let running = opening;
 
@@ -350,21 +345,21 @@ function buildCashBridgeWaterfall(
     kind: "start",
   });
 
-  if (regularIncome > 0) {
+  if (income > 0) {
     bars.push({
       label: "Income",
       key: "income",
       base: running,
-      amount: regularIncome,
-      total: running + regularIncome,
+      amount: income,
+      total: running + income,
       kind: "positive",
     });
-    running += regularIncome;
+    running += income;
   }
 
   if (returns > 0) {
     bars.push({
-      label: "Cash returned",
+      label: "Returned",
       key: "returns",
       base: running,
       amount: returns,
@@ -472,6 +467,8 @@ export function toCashFlowTransactions(
     transactionType: transaction.transactionType,
     transactionAmount: transaction.transactionAmount,
     isBorrow: transaction.isBorrow,
+    returnedAt: transaction.returnedAt,
+    isReturn: transaction.isReturn,
     transactionDescription: transaction.transactionDescription,
   }));
 }

@@ -109,7 +109,7 @@ export const transactions = defineType({
       group: "lentMoney",
       type: "reference",
       to: [{type: "intermediaries"}],
-      hidden: ({document}) => !document?.isBorrow,
+      hidden: ({document}) => !document?.isBorrow && !document?.returnedAt,
       validation: (Rule) =>
         Rule.custom((value, context) => {
           if (context.document?.isBorrow && !value) {
@@ -117,6 +117,24 @@ export const transactions = defineType({
           }
           return true;
         }),
+    }),
+    defineField({
+      name: "returnedAt",
+      title: "Returned On",
+      group: "lentMoney",
+      type: "date",
+      readOnly: true,
+      description: "Set by Record return on the website. This entry no longer counts as spending.",
+      hidden: ({document}) => !document?.returnedAt,
+    }),
+    defineField({
+      name: "isReturn",
+      title: "Lent Money Coming Back",
+      group: "lentMoney",
+      type: "boolean",
+      readOnly: true,
+      description: "Set by Record return on the website. It adds cash but isn't income.",
+      hidden: ({document}) => !document?.isReturn,
     }),
     defineField({
       name: "sender",
@@ -144,6 +162,8 @@ export const transactions = defineType({
       borrower: "borrower.name",
       transactionType: "transactionType",
       isBorrow: "isBorrow",
+      returnedAt: "returnedAt",
+      isReturn: "isReturn",
       transactionDescription: "transactionDescription",
     },
     prepare: ({
@@ -154,6 +174,8 @@ export const transactions = defineType({
       borrower,
       transactionType,
       isBorrow,
+      returnedAt,
+      isReturn,
       transactionDescription,
     }) => {
       const isLent = Boolean(isBorrow);
@@ -177,6 +199,8 @@ export const transactions = defineType({
         borrower,
         transactionType,
         isBorrow,
+        returnedAt,
+        isReturn,
         transactionDescription,
       };
     },

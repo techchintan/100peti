@@ -85,12 +85,13 @@ export async function POST(request: NextRequest) {
           existing.transactionDescription,
         ),
         isBorrow: false,
-        // Keeps who paid it back, since the original entry lets go of the borrower.
+        isReturn: true,
+        // Shows who paid it back.
         ...(existing.borrower && {
           sender: {_type: "reference", _ref: existing.borrower._id},
         }),
       })
-      .patch(body._id, {set: {isBorrow: false}, unset: ["borrower"]})
+      .patch(body._id, {set: {isBorrow: false, returnedAt: returnedDate}})
       .commit();
 
     revalidatePath("/");

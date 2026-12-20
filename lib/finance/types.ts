@@ -42,5 +42,7 @@ export type RokdaTransactionLike = {
   transactionType: string;
   transactionAmount: number;
   isBorrow?: boolean | null;
+  returnedAt?: string | null;
+  isReturn?: boolean | null;
   transactionDescription?: string | null;
 };

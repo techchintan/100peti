@@ -5,6 +5,7 @@ import {cashNotes} from "./cashNotes";
 import {goldSettings} from "./goldSettings";
 import {goldWealth} from "./goldWealth";
 import {settings} from "./settings";
+import {netWorthMonth} from "./netWorthMonth";
 import {note} from "./note";
 import {intermediaries} from "./settings/intermediaries";
 import {home} from "./home";
@@ -23,5 +24,6 @@ export const schema: {types: SchemaTypeDefinition[]} = {
     goldWealth,
     goldSettings,
     note,
+    netWorthMonth,
   ],
 };

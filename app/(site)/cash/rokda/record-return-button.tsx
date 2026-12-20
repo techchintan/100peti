@@ -57,9 +57,9 @@ export function RecordReturnButton({
         <AlertDialogHeader>
           <AlertDialogTitle>Record this return?</AlertDialogTitle>
           <AlertDialogDescription>
-            This adds <span className="amt">{amount}</span> from {borrower} as income dated today,
-            and moves the original entry from lent to expense. Your cash at home goes up by the same
-            amount.
+            <span className="amt">{amount}</span> from {borrower} goes back into your cash at home,
+            dated today. It won&apos;t count as income, and the original won&apos;t count as an
+            expense.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

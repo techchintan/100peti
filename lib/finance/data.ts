@@ -1,7 +1,10 @@
 import "server-only";
 
+import {after} from "next/server";
+
 import type {ROKDA_TRANSACTIONS_RESULT} from "@/sanity.types";
 import {requireSession} from "@/lib/auth";
+import {todayInIndia} from "@/lib/format";
 import {toNote, type StoredNote} from "@/lib/notebook";
 import {getNetWorth, getTradingGain, type PortfolioSummary} from "@/lib/wealth";
 import {fetchFresh} from "@/sanity/lib/fetch";
@@ -17,6 +20,13 @@ import {
 
 import {buildLentByPerson, toCashFlowTransactions} from "./chart-data";
 import {DEFAULT_GOLD_SETTINGS, summariseGold, type GoldItem, type GoldSettings} from "./gold";
+import {
+  isSameMonthRecord,
+  toNetWorthMonth,
+  withCurrentMonth,
+  type NetWorthMonth,
+} from "./net-worth-history";
+import {saveNetWorthMonth} from "./net-worth-store";
 import {enrichWealthFromCashNotes, normalizeDashboardTotals, normalizePortfolio} from "./portfolio";
 import type {CashNote, DashboardTotals, NotesPortfolioSummary, TradingInvestment} from "./types";
 
@@ -47,6 +57,7 @@ export async function getHomePageData() {
       cashNotes: CashNote[] | null;
       notes: StoredNote[] | null;
       exposedRecords: number;
+      history: NetWorthMonth[] | null;
     }
   >(HOME_PAGE, {type: "all", privateTypes: PRIVATE_TYPES});
 
@@ -58,6 +69,24 @@ export async function getHomePageData() {
     page.cashNotes,
   );
 
+  // The month being lived in is kept up to date, then left as it was when the next one starts.
+  const currentMonth = toNetWorthMonth(todayInIndia().slice(0, 7), {
+    cash: wealth.cash,
+    notes: wealth.notesValue,
+    trading: wealth.tradingValue,
+    gold: wealth.goldValue,
+    lent: totals.lentMoney,
+  });
+  const saved = page.history ?? [];
+  if (
+    !isSameMonthRecord(
+      saved.find(({month}) => month === currentMonth.month),
+      currentMonth,
+    )
+  ) {
+    after(() => saveNetWorthMonth(currentMonth));
+  }
+
   return {
     wealth,
     totals,
@@ -68,6 +97,7 @@ export async function getHomePageData() {
     lentByPerson: buildLentByPerson(page.transactions),
     openNotes: (page.notes ?? []).map(toNote).filter((note) => !note.isDone),
     exposedRecords: page.exposedRecords,
+    history: withCurrentMonth(saved, currentMonth),
     netWorth: getNetWorth(wealth, totals.lentMoney),
     tradingGain: getTradingGain(wealth),
   };
